@@ -64,6 +64,13 @@ def big_class(c):
     return (c.PREDDEG == 3) & (c.D150_4 >= 30)  # on-time rate only where the class is big enough
 
 
+def living(c):
+    """[room and board, books, other, 1 if on campus]. On-campus costs where reported, otherwise renting off campus."""
+    on = c.ROOMBOARD_ON.notna() & c.OTHEREXPENSE_ON.notna()
+    room, other = c.ROOMBOARD_ON.where(on, c.ROOMBOARD_OFF), c.OTHEREXPENSE_ON.where(on, c.OTHEREXPENSE_OFF)
+    return [list(t) for t in zip(num(room), num(c.BOOKSUPPLY), num(other), num(on.astype(int)))]
+
+
 def table(c, **own):
     return {
         "cc": own["cc"], "id": num(c.UNITID), "name": c.INSTNM.tolist(), "city": c.CITY.tolist(), "st": c.STABBR.tolist(),
@@ -74,7 +81,7 @@ def table(c, **own):
     "net": [list(t) for t in zip(*[num(c[f"NPT4{k}_PUB"].where(c.CONTROL == 1, c[f"NPT4{k}_PRIV"])) for k in ("", 1, 2, 3, 4, 5)])],
     "tuition": num(c.TUITIONFEE_IN), "aid": [list(t) for t in zip(*[num(c[k]) for k in ("ANYAIDP", "AGRNT_P", "IGRNT_P", "IGRNT_A", "PGRNT_P", "LOAN_P")])],
     "back": pct(c.RET_FT4.fillna(c.RET_FTL4)), "ontime": pct(c.C100_4.where(big_class(c))),
-    "gap": num((c.TUITIONFEE_OUT - c.TUITIONFEE_IN).clip(lower=0).where(c.CONTROL == 1, 0)), "sticker": num(c.COSTT4_A),
+    "gap": num((c.TUITIONFEE_OUT - c.TUITIONFEE_IN).clip(lower=0).where(c.CONTROL == 1, 0)), "live": living(c),
     "test": num(c.ADMCON7), "hbcu": num(c.HBCU), "women": num(c.WOMENONLY), "men": num(c.MENONLY),
     "special": num(c.CCBASIC.between(24, 32).astype(int)), "watch": num(c.HCM2),
     "web": [url(u) for u in c.INSTURL], "calc": [url(u) for u in c.NPCURL],
