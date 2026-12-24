@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Find a college that fits | Jeff King</title>
+<meta name="description" content="A college finder with no rankings. Say what you need in one sentence and see which of {{n}} colleges fit, what families like yours pay, and how often students finish.">
+<style>
+{{css}}
+.cf p { margin: 0 0 var(--space-3); }
+.cf-in { max-width: 1080px; margin: 0 auto; padding: 0 var(--space-8); }
+.cf h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(40px, 7vw, 76px); line-height: 1; letter-spacing: -.02em; margin: 0 0 var(--space-4); }
+.cf h2 { font-family: var(--font-display); font-weight: 500; font-size: 32px; line-height: 1.15; margin: 0 0 var(--space-3); }
+.cf-hero { padding-top: var(--space-12); }
+.cf-draft { background: var(--ink); color: var(--paper); font-size: 14px; padding: var(--space-2); text-align: center; }
+.cf-say { background: var(--backdrop); color: #141a2a; padding: var(--space-8); margin: var(--space-6) 0 var(--space-8); font-family: var(--font-display); font-size: clamp(22px, 2.6vw, 29px); line-height: 1.75; }
+.cf-say select { font: inherit; line-height: 1.2; color: #2340c8; background: transparent; border: 0; border-bottom: 2px solid #2340c8; border-radius: 0; padding: 0 2px; max-width: 100%; cursor: pointer; field-sizing: content; }
+.cf-say option { font: 16px Arial, sans-serif; color: #141a2a; background: #fff; }
+.cf-say select:focus-visible { outline: 3px solid #2340c8; outline-offset: 2px; }
+.cf-top { display: grid; grid-template-columns: 5fr 6fr; gap: var(--space-8); align-items: center; }
+.cf-n { font-family: var(--font-display); font-size: clamp(72px, 11vw, 120px); line-height: .9; letter-spacing: -.03em; }
+.cf-top canvas { width: 100%; aspect-ratio: 1.6; display: block; }
+.cf-loose { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.cf button { font: 500 14px/1.3 var(--font-sans); color: var(--ultramarine); background: none; border: 1px solid var(--hairline); border-radius: 0; padding: 8px 12px; cursor: pointer; min-height: 40px; }
+.cf button:hover { border-color: var(--ultramarine); } .cf button[aria-pressed="true"] { background: var(--ultramarine); color: var(--on-accent); border-color: var(--ultramarine); }
+.cf-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-3); margin-top: var(--space-12); border-bottom: 2px solid var(--ink); padding-bottom: var(--space-3); }
+.cf-bar h2 { margin: 0; } .cf-bar label { font-size: 15px; display: flex; gap: 8px; align-items: center; } .cf-bar input { width: 18px; height: 18px; accent-color: var(--ultramarine); }
+.cf-note { font-size: 14px; line-height: 1.5; color: var(--weimaraner); max-width: 72ch; }
+.cf-list { list-style: none; margin: 0; padding: 0; }
+.cf-c { border-bottom: 1px solid var(--hairline); padding: var(--space-4) 0; }
+.cf-h { display: grid; grid-template-columns: minmax(0, 1fr) 104px 104px 104px 148px; gap: var(--space-4); align-items: center; }
+.cf-h h3 { font: 600 18px/1.3 var(--font-sans); margin: 0; }
+.cf-h .where { font-size: 14px; color: var(--weimaraner); }
+.cf-f b { display: block; font: 500 21px/1.2 var(--font-sans); font-variant-numeric: tabular-nums; } .cf-f span { font-size: 13px; line-height: 1.3; color: var(--weimaraner); display: block; }
+.cf-act { display: flex; gap: 6px; justify-content: flex-end; }
+.cf-d { padding: var(--space-6) 0 var(--space-4); display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8) var(--space-12); }
+.cf-d h4 { font: 600 16px/1.35 var(--font-sans); margin: 0 0 var(--space-3); } .cf-d p, .cf-d li { font-size: 15px; line-height: 1.5; } .cf-d ul { margin: 0; padding-left: 18px; }
+.cf-pb { display: grid; grid-template-columns: 9.2em 1fr; gap: 5px 10px; font-size: 14px; align-items: center; color: var(--weimaraner); }
+.cf-pb i { display: inline-block; height: 14px; background: #b9b1a3; vertical-align: -2px; margin-right: 7px; border-radius: 0 3px 3px 0; } .cf-pb .me { color: var(--ink); font-weight: 600; } .cf-pb .me i { background: var(--ink); }
+.cf-strip { position: relative; height: 66px; margin: 0 6px var(--space-2); font-size: 13px; }
+.cf-strip .ax { position: absolute; left: 0; right: 0; top: 32px; height: 2px; background: var(--hairline); }
+.cf-strip .pt { position: absolute; top: 26px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--ink); } .cf-strip .tk { position: absolute; top: 22px; width: 2px; height: 22px; background: var(--weimaraner); }
+.cf-strip span { position: absolute; white-space: nowrap; } .cf-strip .a { top: 0; font-weight: 600; } .cf-strip .b { top: 46px; color: var(--weimaraner); }
+.cf-cmp { overflow-x: auto; } .cf-cmp table { border-collapse: collapse; font-size: 15px; min-width: 100%; } .cf-cmp th, .cf-cmp td { text-align: left; vertical-align: top; padding: 9px 18px 9px 0; border-bottom: 1px solid var(--hairline); min-width: 130px; } .cf-cmp thead th { font-weight: 600; }
+.cf-sec { margin-top: var(--space-16); } .cf-sec li { margin-bottom: var(--space-2); max-width: 72ch; }
+.cf-empty { padding: var(--space-8) 0; font-size: 18px; }
+@media (max-width: 820px) {
+  .cf-in { padding: 0 var(--space-4); } .cf-say { margin-left: calc(-1 * var(--space-4)); margin-right: calc(-1 * var(--space-4)); padding: var(--space-6) var(--space-4); }
+  .cf-top, .cf-d { grid-template-columns: minmax(0, 1fr); }
+  .cf-h { grid-template-columns: repeat(3, 1fr); gap: var(--space-3); } .cf-h > :first-child, .cf-act { grid-column: 1 / -1; } .cf-act { justify-content: flex-start; }
+}
+@media print { .cf-say, .cf-top, .cf-bar label, .cf-act, .cf-more, .cf-draft { display: none !important; } }
+</style>
+</head>
+<body data-theme="light">
+<a class="skip" href="#main">Skip to content</a>
+<div class="cf-draft">Draft for review. Not published.</div>
+<header class="top"><div class="wrap"><a class="brand" href="https://jeffreyrking.com/">Jeff King</a></div></header>
+<main id="main" class="cf"><div class="cf-in">
+  <div class="cf-hero">
+    <p class="label">College finder</p>
+    <h1>Find a college that fits.</h1>
+    <p class="lead">There are no rankings here. Finish the sentence, and see which of {{n}} colleges match.</p>
+  </div>
+  <form class="cf-say" id="say" aria-label="What you're looking for" onsubmit="return false">
+    I live in <select id="st" aria-label="Home state"></select>. My family earns <select id="inc" aria-label="Family income"></select>, and we could pay about <select id="bud" aria-label="Most we could pay a year"></select>. I want to study <select id="fld" aria-label="Field of study"></select> at a <select id="siz" aria-label="College size"></select> college <select id="geo" aria-label="How far from home"></select>, <select id="set" aria-label="Setting"></select>. What matters most to me is <select id="pri" aria-label="What matters most"></select>.
+  </form>
+  <section class="cf-top" aria-label="How many fit">
+    <div><div class="cf-n" id="n" aria-live="polite"></div><p id="nt"></p><div id="loose"></div></div>
+    <canvas id="map" role="img" aria-label="Map of the United States with a dot for each college. Dark dots fit what you asked for."></canvas>
+  </section>
+  <div class="cf-bar"><h2 id="lh">Colleges that fit</h2><label><input type="checkbox" id="half"> Only colleges that admit at least half of applicants</label></div>
+  <p class="cf-note" id="how" style="margin-top:12px"></p>
+  <ul class="cf-list" id="list"></ul>
+  <p class="cf-more" style="margin-top:16px"><button id="more" type="button">Show 10 more</button></p>
+
+  <section class="cf-sec" id="saved" aria-live="polite"></section>
+
+  <section class="cf-sec">
+    <h2>What the numbers mean</h2>
+    <ul>
+      <li><strong>Price</strong> is what students who got federal aid paid on average for one year, after grants and scholarships, in your family's income range. It includes housing, food and books, and it isn't an offer. At small colleges it can jump around, because few families are in each range. At a public college in another state, I add the extra out-of-state tuition, so that number is an estimate.</li>
+      <li><strong>Finished</strong> is the share of first-time, full-time students who graduated within six years. It leaves out students who transferred in.</li>
+      <li><strong>Similar colleges</strong> is the graduation rate you'd expect from who enrolls: family income, test scores, age, part-time students, admission rate, size, and public or private. A college well above it is doing better than its student body alone would predict. It's a rough guide, usually off by about {{miss}} points, so small gaps don't mean much. It doesn't show that the college is the cause.</li>
+      <li>Historically Black colleges average {{hbcu}} points below this estimate. The federal data doesn't measure family wealth, which may be part of the reason, so read their comparison with extra care.</li>
+      <li><strong>Pay</strong> is the median ten years after starting, for students who got federal aid and are working. It depends heavily on what people study.</li>
+      <li><strong>Admits</strong> is the share of applicants who got in. It never moves a college up or down unless you choose "getting in."</li>
+    </ul>
+    <h2 style="margin-top:32px">What's not here</h2>
+    <ul>
+      <li>For-profit colleges, fully online colleges, seminaries, two-year colleges, and colleges with fewer than 200 undergraduates or no reliable graduation rate.</li>
+      <li>Most of what makes a place feel right. No dataset can tell you that. Visit, or talk to someone who goes there.</li>
+      <li>Your answers. They stay in this page and aren't sent or stored anywhere.</li>
+    </ul>
+    <p class="cf-note" style="margin:24px 0 64px">Data: US Department of Education, <a href="https://collegescorecard.ed.gov/data/">College Scorecard</a>, updated November 2, 2026. Some figures lag by a year or more. Always check with the college.</p>
+  </section>
+</div></main>
+<script>
+const DATA = {{data}};
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id), F = DATA.fields;
+  const C = DATA.rows.map((r) => Object.fromEntries(DATA.cols.map((k, i) => [k, r[i]])));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const usd = (v) => "$" + Math.round(v).toLocaleString("en-US"), near = (v) => usd(Math.round(v / 100) * 100);
+  const ST = {AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",DC:"Washington, DC",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"};
+  const NB = {AL:"FL GA MS TN",AK:"",AZ:"CA CO NM NV UT",AR:"LA MO MS OK TN TX",CA:"AZ NV OR",CO:"AZ KS NE NM OK UT WY",CT:"MA NY RI",DE:"MD NJ PA",DC:"MD VA",FL:"AL GA",GA:"AL FL NC SC TN",HI:"",ID:"MT NV OR UT WA WY",IL:"IA IN KY MO WI",IN:"IL KY MI OH",IA:"IL MN MO NE SD WI",KS:"CO MO NE OK",KY:"IL IN MO OH TN VA WV",LA:"AR MS TX",ME:"NH",MD:"DC DE PA VA WV",MA:"CT NH NY RI VT",MI:"IN OH WI",MN:"IA ND SD WI",MS:"AL AR LA TN",MO:"AR IA IL KS KY NE OK TN",MT:"ID ND SD WY",NE:"CO IA KS MO SD WY",NV:"AZ CA ID OR UT",NH:"MA ME VT",NJ:"DE NY PA",NM:"AZ CO OK TX UT",NY:"CT MA NJ PA VT",NC:"GA SC TN VA",ND:"MN MT SD",OH:"IN KY MI PA WV",OK:"AR CO KS MO NM TX",OR:"CA ID NV WA",PA:"DE MD NJ NY OH WV",RI:"CT MA",SC:"GA NC",SD:"IA MN MT ND NE WY",TN:"AL AR GA KY MO MS NC VA",TX:"AR LA NM OK",UT:"AZ CO ID NM NV WY",VT:"MA NH NY",VA:"DC KY MD NC TN WV",WA:"ID OR",WV:"KY MD OH PA VA",WI:"IA IL MI MN",WY:"CO ID MT NE SD UT"};
+  const INC = [["0", "an amount I'd rather not say"], ["1", "$30,000 or less"], ["2", "$30,001 to $48,000"], ["3", "$48,001 to $75,000"], ["4", "$75,001 to $110,000"], ["5", "more than $110,000"]];
+  const OPT = {
+    st: Object.entries(ST), inc: INC,
+    bud: [["10000", "$10,000 a year"], ["15000", "$15,000 a year"], ["20000", "$20,000 a year"], ["25000", "$25,000 a year"], ["30000", "$30,000 a year"], ["40000", "$40,000 a year"], ["55000", "$55,000 a year"], ["0", "any price"]],
+    fld: [["-1", "something, not sure what yet"]].concat(F.map((f, i) => [String(i), f.toLowerCase()])),
+    siz: [["0", "any-size"], ["1", "small (under 3,000)"], ["2", "medium (3,000 to 10,000)"], ["3", "large (over 10,000)"]],
+    geo: [["s", "in my state"], ["n", "in my state or next door"], ["a", "anywhere in the country"]],
+    set: [["0", "in any setting"], ["1", "in a city"], ["2", "in a suburb"], ["3", "in a town"], ["4", "in the country"]],
+    pri: [["finish", "finishing my degree"], ["cost", "a low price"], ["small", "having fewer students per professor"], ["pay", "pay after college"], ["in", "getting in"]],
+  };
+  const START = { st: "OH", inc: "3", bud: "20000", fld: "-1", siz: "0", geo: "n", set: "0", pri: "finish" };
+  for (const k in OPT) { $(k).innerHTML = OPT[k].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join(""); $(k).value = START[k]; }
+
+  let q, shown = 10, open = null; const saved = [];
+  const home = (c) => c.st === q.st;
+  function price(c) {
+    const i = Number(q.inc), own = c.net[i], base = own != null ? own : c.net[0];
+    if (base == null) return { v: null };
+    const extra = !home(c) && c.pub ? c.gap || 0 : 0;
+    return { v: base + extra, extra, avg: i > 0 && own == null };
+  }
+  const TEST = {
+    geo: (c) => q.geo === "a" || home(c) || (q.geo === "n" && NB[q.st].split(" ").includes(c.st)),
+    fld: (c) => q.fld < 0 ? !c.special : c.f[q.fld] >= 1,
+    bud: (c) => q.bud === "0" || (price(c).v != null && price(c).v <= Number(q.bud)),
+    siz: (c) => q.siz === "0" || (c.size < 3000 ? "1" : c.size <= 10000 ? "2" : "3") === q.siz,
+    set: (c) => q.set === "0" || String(c.set) === q.set,
+    half: (c) => !q.half || c.admit >= 50,
+  };
+  const LOOSE = { geo: "Look anywhere", fld: "Any field", bud: "Any price", siz: "Any size", set: "Any setting", half: "Any admission rate" };
+  const active = (k) => (k === "geo" ? q.geo !== "a" : k === "fld" ? q.fld !== "-1" : k === "half" ? q.half : q[k] !== "0");
+
+  // rank 0 to 1 among all colleges, higher is better
+  function ranks(get, up) { const v = C.map(get), s = v.filter((x) => x != null).sort((a, b) => a - b); return v.map((x) => { if (x == null) return null; let lo = 0, hi = s.length; while (lo < hi) { const m = (lo + hi) >> 1; if (s[m] < x) lo = m + 1; else hi = m; } const p = lo / s.length; return up ? p : 1 - p; }); }
+  const rg = ranks((c) => c.grad, true), rv = ranks((c) => (c.exp == null ? null : c.grad - c.exp), true);
+  C.forEach((c, i) => { c.finish = rv[i] == null ? rg[i] / 2 + .25 : (rg[i] + rv[i]) / 2; });
+  const KEY = { finish: (c) => -c.finish, cost: (c) => price(c).v ?? 1e9, small: (c) => c.ratio ?? 99, pay: (c) => -(c.earn ?? 0), in: (c) => -c.admit };
+  const HOW = {
+    finish: "Sorted by how many students finish: half on the rate itself, half on how it compares with colleges that enroll similar students.",
+    cost: "Sorted by price for a family like yours, lowest first.", small: "Sorted by students per professor, fewest first. That isn't the same as class size, so ask.",
+    pay: "Sorted by typical pay ten years after starting, highest first. This mostly reflects what students study there.", in: "Sorted by the share of applicants admitted, highest first.",
+  };
+
+  const SIZE = (n) => n.toLocaleString("en-US") + " undergraduates", SET = ["", "city", "suburb", "town", "country"];
+  function versus(c) {
+    if (c.exp == null) return "branch campus";
+    const d = c.grad - c.exp; return Math.abs(d) < DATA.stats.miss ? "about as expected" : `${Math.abs(d)} points ${d > 0 ? "above" : "below"} similar`;
+  }
+  function detail(c) {
+    const i = Number(q.inc), p = price(c), nets = [1, 2, 3, 4, 5].map((k) => c.net[k] == null ? null : c.net[k] + p.extra), mx = Math.max(...nets.filter((x) => x != null), 1);
+    const LAB = ["", "$30,000 or less", "$30,001–48,000", "$48,001–75,000", "$75,001–110,000", "Over $110,000"];
+    const bars = nets.map((v, k) => `<span class="${k + 1 === i ? "me" : ""}">${LAB[k + 1]}</span><span class="${k + 1 === i ? "me" : ""}">${v == null ? "not reported" : `<i style="width:${v / mx * 62}%"></i>${near(v)}`}</span>`).join("");
+    const pin = (v) => v > 75 ? `right:${100 - v}%` : v < 25 ? `left:${v}%` : `left:${v}%;transform:translateX(-50%)`;
+    const strip = `<div class="cf-strip"><div class="ax"></div>${c.exp == null ? "" : `<div class="tk" style="left:${c.exp}%"></div><span class="b" style="${pin(c.exp)}">Similar colleges ${c.exp}%</span>`}<div class="pt" style="left:${c.grad}%"></div><span class="a" style="${pin(c.grad)}">Here ${c.grad}%</span></div>`;
+    const fin = c.exp == null ? "This is a branch campus. Students who move to another campus to finish may be counted as not finishing here, so I don't compare it." : `${c.grad}% of full-time students who start here finish within six years, ${versus(c) === "about as expected" ? "about what you'd expect" : versus(c) + " colleges"}.`;
+    const top = c.f.map((v, k) => [v, F[k]]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 4).map((x) => `${x[1]} (${x[0]}%)`).join(", ");
+    const ask = [];
+    if (p.extra) ask.push("What do students from my state actually pay after scholarships? Do you have a tuition deal with my state?");
+    if (c.exp != null && c.grad - c.exp <= -DATA.stats.miss) ask.push("Fewer students finish here than at similar colleges. What are you doing about it?");
+    if (c.gradp != null && c.grad - c.gradp >= 8) ask.push(`Students with Pell Grants finish less often here (${c.gradp}%, against ${c.grad}% overall). What support do they get?`);
+    if (c.ratio >= 18) ask.push("How big are first-year classes in my field, and who teaches them?");
+    if (q.fld >= 0) ask.push(`What share of students who start in ${F[q.fld].toLowerCase()} finish in it?`);
+    ask.push("Will my grants and scholarships stay the same all four years?");
+    if (ask.length < 3) ask.push("Can I sit in on a class and talk with students without a tour guide?");
+    const link = (u, l) => u && /^https?:\/\//i.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${l}</a>` : "";
+    return `<div class="cf-d"><div><h4>What families pay for a year, by income</h4><div class="cf-pb">${bars}</div><p class="cf-note" style="margin-top:10px">${p.extra ? `Includes about ${near(p.extra)} extra for out-of-state tuition. ` : ""}${p.avg ? "Your income range isn't reported here, so the list shows the average for all incomes. " : ""}${link(c.calc, "Get your own estimate from the college")}</p></div>
+      <div><h4>How many finish</h4>${strip}<p>${fin}</p></div>
+      <div><h4>After, and what people study</h4><p>${c.earn ? `Typical pay ten years after starting is ${near(c.earn)}. ` : ""}${c.debt ? `Typical federal debt at graduation is ${near(c.debt)}.` : ""}</p><p>Most common degrees: ${top || "not reported"}.</p>${c.watch ? "<p><strong>The federal government has this college under extra financial oversight.</strong> Ask why.</p>" : ""}<p>${link(c.web, "College website")}</p></div>
+      <div><h4>What I'd ask them</h4><ul>${ask.slice(0, 4).map((a) => `<li>${a}</li>`).join("")}</ul></div></div>`;
+  }
+  function card(c) {
+    const p = price(c), tags = [c.hbcu ? "historically Black college" : "", c.women ? "women's college" : "", c.men ? "men's college" : ""].filter(Boolean);
+    return `<li class="cf-c"><div class="cf-h"><div><h3>${esc(c.name)}</h3><div class="where">${esc(c.city)}, ${c.st} · ${c.pub ? "public" : "private"}, ${SET[c.set]} · ${SIZE(c.size)}${tags.length ? " · " + tags.join(", ") : ""}</div></div>
+      <div class="cf-f"><b>${p.v == null ? "–" : near(p.v)}</b><span>${p.v == null ? "price not reported" : p.extra ? "a year, estimated" : p.avg ? "a year, all incomes" : "a year"}</span></div>
+      <div class="cf-f"><b>${c.grad}%</b><span>finished, ${versus(c)}</span></div>
+      <div class="cf-f"><b>${q.pri === "small" ? c.ratio ?? "–" : q.pri === "pay" ? (c.earn ? "$" + Math.round(c.earn / 1000) + "k" : "–") : c.admit + "%"}</b><span>${q.pri === "small" ? "students per professor" : q.pri === "pay" ? "typical pay" : c.open ? "admitted, open to all" : "admitted"}</span></div>
+      <div class="cf-act"><button type="button" data-open="${c.id}" aria-expanded="${open === c.id}" aria-label="${open === c.id ? "Close" : "Details for"} ${esc(c.name)}">${open === c.id ? "Close" : "Details"}</button><button type="button" data-save="${c.id}" aria-pressed="${saved.includes(c.id)}" aria-label="Save ${esc(c.name)}">${saved.includes(c.id) ? "Saved" : "Save"}</button></div></div>${open === c.id ? detail(c) : ""}</li>`;
+  }
+
+  // ---- map: one dot per college, Albers projection, Alaska and Hawaii moved in ----
+  const rad = Math.PI / 180;
+  function proj(lat, lon, p1 = 29.5, p2 = 45.5, la = 37.5, lo = -96) { const n = (Math.sin(p1 * rad) + Math.sin(p2 * rad)) / 2, k = Math.cos(p1 * rad) ** 2 + 2 * n * Math.sin(p1 * rad), r = (a) => Math.sqrt(k - 2 * n * Math.sin(a * rad)) / n, t = n * (lon - lo) * rad; return [r(lat) * Math.sin(t), -(r(la) - r(lat) * Math.cos(t))]; }
+  C.forEach((c) => { let xy; if (c.st === "AK") { const a = proj(c.lat, c.lon, 55, 65, 60, -150); xy = [-.3 + a[0] * .35, .22 + a[1] * .35]; } else if (c.st === "HI") { const a = proj(c.lat, c.lon, 8, 18, 20.5, -157.5); xy = [-.17 + a[0], .24 + a[1]]; } else xy = proj(c.lat, c.lon); c.xy = xy; });
+  function map(fit) {
+    const cv = $("map"), w = cv.clientWidth, h = cv.clientHeight, dp = Math.min(2, devicePixelRatio || 1), g = cv.getContext("2d"), s = getComputedStyle(document.body);
+    cv.width = w * dp; cv.height = h * dp; g.scale(dp, dp);
+    const k = Math.min(w / .82, h / .52), X = (c) => w / 2 + c.xy[0] * k, Y = (c) => h * .47 + c.xy[1] * k, on = new Set(fit);
+    const dot = (c, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(X(c), Y(c), r, 0, 7); g.fill(); };
+    C.forEach((c) => { if (!on.has(c)) dot(c, 1.8, "#cfc6b6"); });
+    C.forEach((c) => { if (on.has(c)) dot(c, 3.2, s.getPropertyValue("--ink")); });
+    g.fillStyle = s.getPropertyValue("--weimaraner"); g.font = "12px Arial"; g.textAlign = "center";
+    for (const st of ["AK", "HI"]) { const L = C.filter((c) => c.st === st); if (L.length) g.fillText(ST[st], L.reduce((t, c) => t + X(c), 0) / L.length, Math.min(h - 4, Math.max(...L.map(Y)) + 18)); }
+  }
+
+  function compare() {
+    const S = saved.map((id) => C.find((c) => c.id === id)), el = $("saved");
+    if (!S.length) { el.innerHTML = ""; return; }
+    const R = [["Price for my family", (c) => { const p = price(c); return p.v == null ? "not reported" : near(p.v) + (p.extra ? " (estimate)" : ""); }], ["Finish in six years", (c) => `${c.grad}%, ${versus(c)}`], ["Pell Grant students who finish", (c) => c.gradp == null ? "not reported" : c.gradp + "%"], ["Admitted", (c) => c.admit + "%"], ["Undergraduates", (c) => c.size.toLocaleString("en-US")], ["Students per professor", (c) => c.ratio ?? "not reported"], ["Pay ten years after starting", (c) => c.earn ? near(c.earn) : "not reported"], ["Federal debt at graduation", (c) => c.debt ? near(c.debt) : "not reported"]];
+    if (q.fld >= 0) R.splice(4, 0, [`Degrees in ${F[q.fld].toLowerCase()}`, (c) => c.f[q.fld] + "%"]);
+    const hard = S.length > 1 && S.every((c) => c.admit < 50), dear = q.bud !== "0" && S.every((c) => (price(c).v ?? 1e9) > Number(q.bud));
+    el.innerHTML = `<h2>My list</h2>${hard ? "<p>Every college on your list turns away more than half of its applicants. Add one or two that are easier to get into.</p>" : ""}${dear ? "<p>Everything on your list costs more than you said you could pay.</p>" : ""}<div class="cf-cmp"><table><thead><tr><th></th>${S.map((c) => `<th scope="col">${esc(c.name)}<br><button type="button" data-save="${c.id}" style="margin-top:6px">Remove</button></th>`).join("")}</tr></thead><tbody>${R.map(([l, f]) => `<tr><th scope="row">${l}</th>${S.map((c) => `<td>${f(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="cf-more" style="margin-top:16px"><button type="button" id="print">Print my list</button></p><p class="cf-note">Your list disappears when you close this page, so print it if you want to keep it.</p>`;
+    $("print").onclick = () => window.print();
+  }
+
+  function run() {
+    q = { half: $("half").checked }; for (const k in OPT) q[k] = $(k).value;
+    const keys = Object.keys(TEST), fit = C.filter((c) => keys.every((k) => TEST[k](c)));
+    fit.sort((a, b) => KEY[q.pri](a) - KEY[q.pri](b) || b.finish - a.finish);
+    $("n").textContent = fit.length.toLocaleString("en-US"); $("nt").textContent = fit.length === 1 ? "college fits." : "colleges fit.";
+    const more = keys.filter(active).map((k) => [k, C.filter((c) => keys.every((j) => j === k || TEST[j](c))).length - fit.length]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    $("loose").innerHTML = more.length ? `<p class="cf-note" style="margin:12px 0 0">See more by changing one thing:</p><ul class="cf-loose">${more.map(([k, n]) => `<li><button type="button" data-loose="${k}">${LOOSE[k]} (+${n.toLocaleString("en-US")})</button></li>`).join("")}</ul>` : "";
+    $("how").textContent = HOW[q.pri] + (q.fld === "-1" ? " Specialized colleges, like art and nursing schools, show up once you pick a field." : "");
+    $("list").innerHTML = fit.length ? fit.slice(0, shown).map(card).join("") : `<li class="cf-empty">Nothing fits all of that. Try one of the changes above.</li>`;
+    $("more").hidden = fit.length <= shown; map(fit); compare();
+  }
+  $("say").addEventListener("change", () => { shown = 10; open = null; run(); });
+  $("half").addEventListener("change", () => { shown = 10; run(); });
+  $("more").onclick = () => { shown += 10; run(); };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+    if (d.open) { open = open === Number(d.open) ? null : Number(d.open); run(); document.querySelector(`[data-open="${d.open}"]`)?.focus(); }
+    if (d.save) { const id = Number(d.save), at = saved.indexOf(id); if (at >= 0) saved.splice(at, 1); else saved.push(id); run(); document.querySelector(`#list [data-save="${d.save}"]`)?.focus({ preventScroll: true }); }
+    if (d.loose) { if (d.loose === "half") $("half").checked = false; else $(d.loose).value = { geo: "a", fld: "-1", bud: "0", siz: "0", set: "0" }[d.loose]; shown = 10; run(); }
+  });
+  addEventListener("resize", run);
+  run(); window.CF = { C, price: (c) => price(c) };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# College finder
+
+Finish one sentence about what you need and see which US colleges fit. No rankings: a college's admission rate
+never moves it up or down unless you ask for that.
+
+Data: US Department of Education, [College Scorecard](https://collegescorecard.ed.gov/data/), updated November 2, 2026.
+
+## The one idea worth explaining
+
+Raw graduation rates mostly reward colleges for who they admit. So each college is also compared with the rate you'd
+expect from its students (family income, test scores, age, part-time share, admission rate, size, public or private).
+The estimate explains about 72% of the differences between colleges and is typically off by 7 points. The gap has
+almost no link to how selective a college is (correlation 0.03, against -0.51 for the raw rate). It's a rough guide, not
+proof that the college is the cause. Branch campuses aren't compared, because students who finish at another campus can
+count as not finishing.
+
+## Build
+
+```
+# download and unzip the Scorecard institution file into data/raw/ (link in src/build_data.py)
+python src/build_data.py    # data/colleges.json
+python src/build_page.py    # index.html (uses the styles from github.com/gnikrj/gnikrj.github.io, cloned as ../site)
+python src/test_page.py     # runs the page in headless Chrome and checks it against the raw file
+```

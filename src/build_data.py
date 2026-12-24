@@ -1,0 +1,103 @@
+"""College Scorecard file -> data/colleges.json, the small table the finder uses.
+
+Download first (24 MB, US Department of Education, updated Nov 2, 2026) and unzip into data/raw/:
+https://ed-public-download.scorecard.network/downloads/Most-Recent-Cohorts-Institution_11022026.zip
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+d = pd.read_csv(ROOT / "data/raw/Most-Recent-Cohorts-Institution.csv", low_memory=False,
+                na_values=["PS", "NA", "NULL", "PrivacySuppressed"])
+
+# Fields of study in plain words -> Scorecard CIP families (share of undergraduate awards)
+FIELDS = {
+    "Art, music and theater": [50], "Biology": [26], "Business": [52], "Communication and media": [9, 10],
+    "Computer science": [11], "Criminal justice": [43], "Education and teaching": [13], "Engineering": [14, 15],
+    "English and writing": [23], "Environment and natural resources": [3], "Farming and animals": [1],
+    "History": [54], "Languages": [16], "Math and statistics": [27], "Nursing and health": [51],
+    "Philosophy and religion": [38, 39], "Physics, chemistry and earth science": [40], "Psychology": [42],
+    "Social work and public service": [44], "Economics, politics and social science": [45], "Sports and recreation": [31],
+    "Architecture and design": [4], "Cultural and gender studies": [5],
+}
+
+# ---- which colleges ----
+four_year = (d.PREDDEG == 3) | ((d.HIGHDEG >= 3) & d.CCBASIC.between(15, 22))
+keep = four_year & d.CONTROL.isin([1, 2]) & (d.UGDS >= 200) & (d.DISTANCEONLY != 1) & (d.CURROPER == 1) & d.ST_FIPS.le(56) & (d.CCBASIC != 24)
+c = d[keep].copy()
+
+# ---- graduation: six-year rate, first-time full-time students; pool two years when a class is under 30 ----
+c["grad"] = c.C150_4.where(c.D150_4 >= 30, c.C150_4_POOLED.where(c.D150_4_POOLED >= 30))
+c["grad_pell"] = c.C150_4_PELL
+c = c[c.grad.notna()]
+
+# ---- expected graduation rate from who enrolls, not what the college does ----
+X = pd.DataFrame({
+    "pell": c.PCTPELL, "faminc": np.log(c.MD_FAMINC.clip(lower=5000)), "older": c.UG25ABV, "parttime": c.PPTUG_EF,
+    "admit": c.ADM_RATE.where(c.OPENADMP != 1, 1.0), "size": np.log(c.UGDS), "public": (c.CONTROL == 1).astype(float),
+    "sat": (c.SATVRMID + c.SATMTMID) / 100,
+})
+X["no_sat"] = X.sat.isna().astype(float)
+assert X.admit.notna().all()  # each college reports a rate or is open admission
+X["older"] = X.older.fillna(0)
+X = X.fillna(X.median())
+Z = ((X - X.mean()) / X.std()).to_numpy()
+Z = np.column_stack([np.ones(len(Z)), Z, Z[:, 0] ** 2, Z[:, 7] ** 2])
+y = c.grad.to_numpy()
+# Out-of-fold predictions, so a college never helps set its own benchmark.
+fold = np.random.default_rng(7).integers(0, 10, len(y))
+pred = np.empty(len(y))
+for k in range(10):
+    beta, *_ = np.linalg.lstsq(Z[fold != k], y[fold != k], rcond=None)
+    pred[fold == k] = Z[fold == k] @ beta
+c["expected"] = pred.clip(0, 1)
+c["vs"] = c.grad - c.expected
+r2 = 1 - ((y - pred) ** 2).sum() / ((y - y.mean()) ** 2).sum()
+
+pub = c.CONTROL == 1
+net = lambda k: c[f"NPT4{k}_PUB"].where(pub, c[f"NPT4{k}_PRIV"])
+num = lambda s, n=0: [None if pd.isna(v) else (round(float(v), n) if n else int(round(float(v)))) for v in s]
+pct = lambda s: num(s * 100)
+
+
+def url(u):
+    if not isinstance(u, str) or not u.strip():
+        return None
+    u = u.strip()
+    return u if u.lower().startswith("http") else "https://" + u
+
+
+cols = {
+    "id": num(c.UNITID), "name": c.INSTNM.tolist(), "city": c.CITY.tolist(), "st": c.STABBR.tolist(),
+    "pub": num(pub.astype(int)), "set": num(c.LOCALE // 10), "size": num(c.UGDS), "admit": pct(X.admit),
+    "open": num((c.OPENADMP == 1).astype(int)), "grad": pct(c.grad), "exp": pct(c.expected.where(c.MAIN == 1)), "gradp": pct(c.grad_pell),
+    "pell": pct(c.PCTPELL), "ratio": num(c.STUFACR), "earn": num(c.MD_EARN_WNE_P10), "debt": num(c.GRAD_DEBT_MDN_SUPP),
+    "lat": num(c.LATITUDE, 2), "lon": num(c.LONGITUDE, 2),
+    "net": [list(t) for t in zip(*[num(net(k)) for k in ("", 1, 2, 3, 4, 5)])],
+    "gap": num((c.TUITIONFEE_OUT - c.TUITIONFEE_IN).clip(lower=0).where(pub, 0)), "sticker": num(c.COSTT4_A),
+    "test": num(c.ADMCON7), "hbcu": num(c.HBCU), "women": num(c.WOMENONLY), "men": num(c.MENONLY),
+    "special": num(c.CCBASIC.between(24, 32).astype(int)), "watch": num(c.HCM2),
+    "web": [url(u) for u in c.INSTURL], "calc": [url(u) for u in c.NPCURL],
+    "f": [list(t) for t in zip(*[pct(c[[f"PCIP{k:02d}" for k in ks]].sum(axis=1)) for ks in FIELDS.values()])],
+}
+fit = c[c.MAIN == 1]
+stats = {"n": len(c), "r2": round(float(r2), 2), "miss": round(float(np.abs(fit.vs).mean() * 100)),
+         "hbcu": round(float(fit.vs[fit.HBCU == 1].mean() * 100))}
+out = {"stats": stats, "fields": list(FIELDS), "cols": list(cols), "rows": [list(r) for r in zip(*cols.values())]}
+(ROOT / "data/colleges.json").write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False), "utf-8")
+
+if __name__ == "__main__":
+    print(f"{len(c)} colleges of {int(four_year.sum())} four-year; benchmark R2 {r2:.2f}, typical miss {np.abs(c.vs).mean()*100:.1f} pts")
+    print("price known", f"{net('').notna().mean():.0%}", "| file KB", (ROOT / "data/colleges.json").stat().st_size // 1024)
+    print("raw grad vs admit rate corr", round(c.grad.corr(c.ADM_RATE), 2), "| vs-similar corr", round(c.vs.corr(c.ADM_RATE), 2),
+          "| with pell", round(c.grad.corr(c.PCTPELL), 2), round(c.vs.corr(c.PCTPELL), 2))
+    s = c[c.UGDS >= 1000].sort_values("vs")
+    show = ["INSTNM", "STABBR", "UGDS", "grad", "expected", "vs"]
+    print(s[show].tail(22).round(2).to_string(index=False)); print(s[show].head(12).round(2).to_string(index=False))
+    for a, b in [("public", pub), ("private", ~pub), ("hbcu", c.HBCU == 1), ("<1000", c.UGDS < 1000), (">15000", c.UGDS > 15000), ("special", c.CCBASIC.between(24, 32))]:
+        print(a, int(b.sum()), round(c.vs[b].mean() * 100, 1))
+    print("net price below zero or missing sticker:", int((net("") <= 0).sum()), int(c.COSTT4_A.isna().sum()))
+    print("no tuition gap though public:", int((pub & (c.TUITIONFEE_OUT == c.TUITIONFEE_IN)).sum()))
