@@ -34,7 +34,11 @@ set({kind:'2',st:'NC',near:'Durham',pri:'near',fld:'-1'});document.querySelector
 set({kind:'4',st:'TX',geo:'s',siz:'3'});document.querySelector('#list [data-save]').click();const B=lists();$('pname').value='Two';P('save').click();const inj=document.querySelectorAll('#prof b').length;
 P('open','<b>Sam').click();const back=[JSON.stringify(lists())===JSON.stringify(A),$('n').textContent===nA,$('kind').value==='2',$('near').value==='Durham',$('pri').value==='near',B.length===2,inj===0];
 P('drop').click();const left=Object.keys(JSON.parse(localStorage.getItem('college-finder-profiles')));P('open','Two').click();back.push(left.join()==='Two',lists().length===2,$('st').value==='TX');P('drop').click();back.push(localStorage.getItem('college-finder-profiles')===null);
-const aid=CF.C.map(c=>[c.id,c.aid,c.back,c.ontime]);document.body.innerHTML='<pre id=o>'+JSON.stringify({out,back,aid}).replace(/</g,'')+'</pre>'})()</script></body>"""
+lists().forEach(i=>document.querySelector('#saved [data-save="'+i+'"]').click());set({kind:'4',st:'NC',inc:'5',geo:'s',siz:'0'});
+const body=()=>decodeURIComponent($('mail').href.split('&body=')[1]),names=()=>[...document.querySelectorAll('#saved thead th')].slice(1).map(e=>e.firstChild.textContent),mails=[];let k=0;
+while($('more')&&!$('more').hidden)$('more').click();for(const n of [2,6,14,45]){while(k<n)document.querySelectorAll('#list [data-save]')[k++].click();const b=body(),N=names(),miss=N.filter(x=>!b.includes('\\n'+x+',')).length,more=+((/and ([0-9]+) more/.exec(b)||[0,0])[1]);
+mails.push([n,$('mail').href.length,miss]);back.push(N.length===n,$('mail').href.length<=1800,miss===more,!/undefined|null|NaN/.test(b),$('mail').href.startsWith('mailto:?subject='));}
+const aid=CF.C.map(c=>[c.id,c.aid,c.back,c.ontime]);document.body.innerHTML='<pre id=o>'+JSON.stringify({out,back,aid,mails}).replace(/</g,'')+'</pre>'})()</script></body>"""
 chrome = next(p for p in (r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe") if Path(p).exists())
 tmp = Path(tempfile.mkdtemp())
 (tmp / "t.html").write_text((ROOT / "index.html").read_text("utf-8").replace("</body>", JS % json.dumps(CASES)), "utf-8")
@@ -42,8 +46,8 @@ dom = subprocess.run([chrome, "--headless=new", "--disable-gpu", f"--user-data-d
                      capture_output=True, timeout=110).stdout.decode("utf-8", "replace")
 res = json.loads(html.unescape(re.search(r'<pre id="o">(.*?)</pre>', dom, re.S)[1]))
 got = res["out"]
-assert all(res["back"]), ("profiles", res["back"])
-print("ok profiles save, reopen and delete")
+assert all(res["back"]), ("profiles or email", res["back"], res["mails"])
+print("ok profiles save, reopen and delete; email drafts [colleges, length, names cut]:", res["mails"])
 
 d = pd.read_csv(ROOT / "data/raw/Most-Recent-Cohorts-Institution.csv", low_memory=False, na_values=["PS", "NA", "NULL"]).set_index("UNITID")
 raw = d
@@ -92,3 +96,10 @@ for c, g in zip(CASES, got):
     assert set(g["home"]) <= set(g["ids"]) | set(g["close"]), "a home-state college is hidden"
     assert not set(g["ids"]) & set(g["close"]) and not g["cbad"]
     print("ok", len(want), "colleges", c)
+
+# A shared link opens the same list, ignores unknown colleges, and never carries income.
+dom = subprocess.run([chrome, "--headless=new", "--disable-gpu", f"--user-data-dir={tmp/'v'}", "--virtual-time-budget=4000", "--dump-dom",
+                      (ROOT / "index.html").as_uri() + "#list=NC.198385-198419-1-198385"], capture_output=True, timeout=60).stdout.decode("utf-8", "replace")
+assert "2 colleges on my list" in dom and "Opened a list from a link" in dom
+assert re.findall(r'<th scope="col">([^<$]+)<br>', dom) == ["Davidson College", "Duke University"]
+print("ok a list link opens the same colleges")

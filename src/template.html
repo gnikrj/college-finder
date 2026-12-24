@@ -50,6 +50,8 @@
 .cf-prof .cf-note { flex-basis: 100%; margin: 0; }
 .cf-tray { position: sticky; bottom: 0; background: var(--ink); color: var(--paper); padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; z-index: 3; } .cf .cf-tray a { color: var(--paper); font-weight: 600; }
 .cf-act button { white-space: nowrap; }
+.cf a.cf-btn { display: inline-block; padding: 10px 12px; border: 1px solid var(--weimaraner); font: 600 14px var(--font-sans); text-decoration: none; }
+.cf-send { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .cf-look { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 16px; margin-top: var(--space-6); } .cf-look input { font: 16px var(--font-sans); padding: 9px 12px; border: 1px solid var(--weimaraner); border-radius: 0; background: #fff; color: #141a2a; width: min(100%, 340px); }
 .cf-sec li.cf-c { max-width: none; margin: 0; }
 .cf-empty { padding: var(--space-8) 0; font-size: 18px; }
@@ -118,7 +120,7 @@
     <ul>
       <li>For-profit colleges, fully online colleges, most seminaries and Bible colleges, technical centers that don't mainly award degrees, colleges with fewer than 100 undergraduates, and a few that report no price or graduation rate. The bachelor's colleges left out in your state are named under the list.</li>
       <li>Most of what makes a place feel right. No dataset can tell you that. Visit, or talk to someone who goes there.</li>
-      <li>Your answers. Nothing you enter is sent anywhere. If you save a profile, it's kept only in this browser on this device, and you can delete it any time.</li>
+      <li>Your answers. Nothing you enter is sent anywhere. If you save a profile, it's kept only in this browser on this device, and you can delete it any time. If you email your list, your own email app sends it, and it includes the prices shown for your income range.</li>
     </ul>
     <p class="cf-note" style="margin:24px 0 64px">Data: US Department of Education, <a href="https://collegescorecard.ed.gov/data/">College Scorecard</a>, updated November 2, 2026, and the 2022–23 <a href="https://nces.ed.gov/ipeds/">student financial aid survey</a> for grants and loans. Some figures lag by a year or more. Always check with the college.</p>
   </section>
@@ -278,14 +280,35 @@ const DATA = {{data}};
     for (const st of ["AK", "HI"]) { const L = C.filter((c) => c.st === st); if (L.length) g.fillText(ST[st], L.reduce((t, c) => t + X(c), 0) / L.length, Math.min(h - 4, Math.max(...L.map(Y)) + 18)); }
   }
 
+  // ---- take the list along: a draft in the reader's own email app, or a copy. The page sends nothing. ----
+  const MAXMAIL = 1800; // some email apps cut off longer drafts
+  function lines(S, how) {
+    return S.map((c) => {
+      const p = price(c), t = `${c.name}, ${c.city}, ${c.st}`; if (how === "names") return t;
+      const cost = p.v == null ? "Price not reported" : `About ${near(p.v)} ${p.tuition ? "a year in tuition" : "a year" + (p.extra ? " (estimate)" : p.avg || q.inc === "0" ? " (average, all incomes)" : "")}`;
+      if (how === "short") return `${t}: ${cost}`;
+      const g = c.grad == null ? "Graduation rate not reported" : c.cc ? `${c.grad}% earned a credential, ${c.moved ?? "?"}% moved on to another college` : `${c.grad}% graduate in six years`;
+      return [t, [cost, g, c.admit == null ? "" : `${c.admit}% admitted`, c.aid[1] == null ? "" : `${c.aid[1]}% of freshmen get grants`].filter(Boolean).join(". ") + ".", c.web || ""].filter(Boolean).join("\n");
+    });
+  }
+  // The link holds only the home state and the colleges, never income or a name. It needs the published page.
+  const share = (S) => location.protocol === "https:" ? `\n\nOpen this list: ${location.origin}${location.pathname}#list=${q.st}.${S.map((c) => c.id).join("-")}` : "";
+  const text = (S, how) => "My college list\n\n" + lines(S, how).join(how === "full" ? "\n\n" : "\n") + "\n\nFigures come from federal data and can lag. Check with each college." + share(S);
+  function mail(S) {
+    const url = (t) => "mailto:?subject=" + encodeURIComponent("My college list") + "&body=" + encodeURIComponent(t.replace(/\n/g, "\r\n"));
+    for (const how of ["full", "short", "names"]) { const u = url(text(S, how)); if (u.length <= MAXMAIL) return { u, how }; }
+    let n = S.length - 1, u; const cut = (k) => url(`My college list\n\n${lines(S.slice(0, k), "names").join("\n")}\n\nand ${S.length - k} more`);
+    while (n > 1 && (u = cut(n)).length > MAXMAIL) n--; return { u: cut(n), how: "cut" };
+  }
   function compare() {
     const S = saved.map((id) => C.find((c) => c.id === id)), el = $("saved");
     $("tray").hidden = !S.length; $("trayn").textContent = `${S.length} ${S.length === 1 ? "college" : "colleges"} on my list`;
     if (!S.length) { el.innerHTML = ""; return; }
     const R = [["Price for my family", (c) => { const p = price(c); return p.v == null ? "not reported" : near(p.v) + (p.tuition ? " (tuition only)" : p.extra ? " (estimate)" : ""); }], ["Tuition and fees alone", (c) => tuit(c) || "not reported"], ["Graduate", (c) => c.grad == null ? "not reported" : c.cc ? `${c.grad}% earned a credential, ${c.moved}% moved on (eight years)` : `${c.grad}% in six years, ${versus(c)}`], ["Graduate on time", (c) => c.ontime == null ? "not reported" : c.ontime + "%"], ["Come back for a second year", (c) => c.back == null ? "not reported" : c.back + "%"], ["Pell Grant students who graduate", (c) => c.gradp == null ? "not reported" : c.gradp + "%"], ["Freshmen who get grants", (c) => c.aid[1] == null ? "not reported" : c.aid[1] + "%"], ["Grants from the college itself", (c) => c.aid[2] == null ? "not reported" : c.aid[2] + "%" + (c.aid[2] && c.aid[3] ? `, averaging ${near(c.aid[3])}` : "")], ["Admitted", (c) => c.admit == null ? "not reported" : c.admit + "%"], ["Undergraduates", (c) => c.size.toLocaleString("en-US")], ["Students per professor", (c) => c.ratio ?? "not reported"], ["Pay ten years after starting", (c) => c.earn ? near(c.earn) : "not reported"], ["Federal debt at graduation", (c) => c.debt ? near(c.debt) : "not reported"]];
     if (q.fld >= 0) R.splice(5, 0, [`Degrees in ${F[q.fld].toLowerCase()}`, (c) => c.f[q.fld] + "%"]);
-    const hard = S.length > 1 && S.every((c) => c.admit != null && c.admit < 50), dear = q.bud !== "0" && q.kind === "4" && S.every((c) => (price(c).v ?? 1e9) > Number(q.bud));
-    el.innerHTML = `<h2>My list</h2>${hard ? "<p>Every college on your list turns away more than half of its applicants. Add one or two that are easier to get into.</p>" : ""}${dear ? "<p>Everything on your list costs more than you said you could pay.</p>" : ""}<div class="cf-cmp"><table><thead><tr><th></th>${S.map((c) => `<th scope="col">${esc(c.name)}<br><button type="button" data-save="${c.id}" style="margin-top:6px">Remove</button></th>`).join("")}</tr></thead><tbody>${R.map(([l, f]) => `<tr><th scope="row">${l}</th>${S.map((c) => `<td>${f(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="cf-more" style="margin-top:16px"><button type="button" id="print">Print my list</button></p><p class="cf-note">To keep this list, save a profile near the top of the page, or print it.</p>`;
+    const M = mail(S), hard = S.length > 1 && S.every((c) => c.admit != null && c.admit < 50), dear = q.bud !== "0" && q.kind === "4" && S.every((c) => (price(c).v ?? 1e9) > Number(q.bud));
+    el.innerHTML = `<h2>My list</h2>${hard ? "<p>Every college on your list turns away more than half of its applicants. Add one or two that are easier to get into.</p>" : ""}${dear ? "<p>Everything on your list costs more than you said you could pay.</p>" : ""}<div class="cf-cmp"><table><thead><tr><th></th>${S.map((c) => `<th scope="col">${esc(c.name)}<br><button type="button" data-save="${c.id}" style="margin-top:6px">Remove</button></th>`).join("")}</tr></thead><tbody>${R.map(([l, f]) => `<tr><th scope="row">${l}</th>${S.map((c) => `<td>${f(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><div class="cf-more cf-send" style="margin-top:16px"><a class="cf-btn" id="mail" href="${esc(M.u)}">Email my list</a><button type="button" id="copy">Copy my list</button><button type="button" id="print">Print my list</button></div><p class="cf-note" id="sent" role="status">Email opens a draft in your own email app, for you to address and send.${M.how === "full" ? "" : " Your list is long, so the draft is a shorter version. Copy has everything."} To keep your answers too, save a profile near the top of the page.</p>`;
+    $("copy").onclick = async () => { let ok = true; try { await navigator.clipboard.writeText(text(S, "full")); } catch { ok = false; } $("sent").textContent = ok ? "Copied. Paste it into a text, email or note." : "This browser wouldn't let me copy. Try email or print."; };
     $("print").onclick = () => window.print();
   }
 
@@ -354,6 +377,11 @@ const DATA = {{data}};
     if (act === "drop") { delete all[who]; store(all); say = `Deleted ${who}.`; who = ""; }
     profiles();
   });
+  const sent = /^#list=([A-Z]{2})\.([\d-]+)$/.exec(location.hash);
+  if (sent && ST[sent[1]]) {
+    for (const id of new Set(sent[2].split("-").map(Number))) if (C.some((c) => c.id === id)) saved.push(id);
+    if (saved.length) { $("st").value = sent[1]; $("inc").value = "0"; say = "Opened a list from a link. Prices are averages for all incomes until you choose yours."; }
+  }
   addEventListener("resize", run);
   profiles(); run(); window.CF = { C, price: (c) => price(c) };
 })();
