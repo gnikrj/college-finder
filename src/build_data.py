@@ -21,7 +21,8 @@ FIELDS = {
     "History": [54], "Languages": [16], "Math and statistics": [27], "Nursing and health": [51],
     "Philosophy and religion": [38, 39], "Physics, chemistry and earth science": [40], "Psychology": [42],
     "Social work and public service": [44], "Economics, politics and social science": [45], "Sports and recreation": [31],
-    "Architecture and design": [4], "Cultural and gender studies": [5],
+    "Architecture and design": [4], "Cultural and gender studies": [5], "Liberal arts and general studies": [24],
+    "Interdisciplinary studies": [30], "Skilled trades": [46, 47, 48], "Culinary and personal services": [12],
 }
 
 # ---- which colleges ----
@@ -74,27 +75,44 @@ def url(u):
     return u if u.lower().startswith("http") else "https://" + u
 
 
-cols = {
-    "id": num(c.UNITID), "name": c.INSTNM.tolist(), "city": c.CITY.tolist(), "st": c.STABBR.tolist(),
-    "pub": num(pub.astype(int)), "set": num(c.LOCALE // 10), "size": num(c.UGDS), "admit": pct(admit),
-    "open": num((c.OPENADMP == 1).astype(int)), "grad": pct(c.grad), "exp": pct(c.expected.where((c.MAIN == 1) & has & (c.cohort >= 100))), "gradp": pct(c.grad_pell), "few": num((c.cohort.fillna(0) < 100).astype(int)),
+def table(c, **own):
+    return {
+        "cc": own["cc"], "id": num(c.UNITID), "name": c.INSTNM.tolist(), "city": c.CITY.tolist(), "st": c.STABBR.tolist(),
+    "pub": num((c.CONTROL == 1).astype(int)), "set": num(c.LOCALE // 10), "size": num(c.UGDS), "admit": own["admit"],
+    "open": num((c.OPENADMP == 1).astype(int)), "grad": own["grad"], "moved": own["moved"], "exp": own["exp"], "gradp": own["gradp"], "few": own["few"],
     "pell": pct(c.PCTPELL), "ratio": num(c.STUFACR), "earn": num(c.MD_EARN_WNE_P10), "debt": num(c.GRAD_DEBT_MDN_SUPP),
     "lat": num(c.LATITUDE, 2), "lon": num(c.LONGITUDE, 2),
-    "net": [list(t) for t in zip(*[num(net(k)) for k in ("", 1, 2, 3, 4, 5)])],
-    "gap": num((c.TUITIONFEE_OUT - c.TUITIONFEE_IN).clip(lower=0).where(pub, 0)), "sticker": num(c.COSTT4_A),
+    "net": [list(t) for t in zip(*[num(c[f"NPT4{k}_PUB"].where(c.CONTROL == 1, c[f"NPT4{k}_PRIV"])) for k in ("", 1, 2, 3, 4, 5)])],
+    "tuition": num(c.TUITIONFEE_IN),
+    "gap": num((c.TUITIONFEE_OUT - c.TUITIONFEE_IN).clip(lower=0).where(c.CONTROL == 1, 0)), "sticker": num(c.COSTT4_A),
     "test": num(c.ADMCON7), "hbcu": num(c.HBCU), "women": num(c.WOMENONLY), "men": num(c.MENONLY),
     "special": num(c.CCBASIC.between(24, 32).astype(int)), "watch": num(c.HCM2),
     "web": [url(u) for u in c.INSTURL], "calc": [url(u) for u in c.NPCURL],
     "f": [list(t) for t in zip(*[pct(c[[f"PCIP{k:02d}" for k in ks]].sum(axis=1)) for ks in FIELDS.values()])],
-}
+    }
+
+
+four = table(c, cc=[0] * len(c), admit=pct(admit), grad=pct(c.grad), moved=[None] * len(c), gradp=pct(c.grad_pell),
+             exp=pct(c.expected.where((c.MAIN == 1) & has & (c.cohort >= 100))), few=num((c.cohort.fillna(0) < 100).astype(int)))
+
+# ---- community colleges and other two-year colleges ----
+# Their yardstick: of everyone who started, part-time students included, the share who earned a credential within
+# eight years, and the share who hadn't but had moved to another college. A plain graduation rate misses transfers.
+two_year = d.PREDDEG.isin([1, 2, 3]) & ~d.UNITID.isin(c.UNITID) & (
+    ((d.CONTROL == 1) & (d.CCBASIC.between(1, 14) | d.CCBASIC.isin([23, 33]) | ((d.ICLEVEL == 2) & (d.PREDDEG == 2))))
+    | ((d.CONTROL == 2) & (d.ICLEVEL == 2) & (d.PREDDEG == 2) & d.CCBASIC.between(1, 14)))
+t = d[two_year & (d.UGDS >= 100) & (d.CURROPER == 1) & d.ST_FIPS.le(56) & (d.DISTANCEONLY != 1)].copy()
+none = [None] * len(t)
+two = table(t, cc=[1] * len(t), admit=none, grad=pct(t.OMAWDP8_ALL), moved=pct(t.OMENRAP_ALL), exp=none, gradp=none, few=[0] * len(t))
+cols = {k: four[k] + two[k] for k in four}
 fit = c[(c.MAIN == 1) & (c.cohort >= 100)]
-stats = {"n": len(c), "r2": round(float(r2), 2), "miss": round(float(np.abs(fit.vs).mean() * 100)),
+stats = {"n": len(c) + len(t), "four": len(c), "two": len(t), "r2": round(float(r2), 2), "miss": round(float(np.abs(fit.vs).mean() * 100)),
          "hbcu": round(float(fit.vs[fit.HBCU == 1].mean() * 100))}
 out = {"stats": stats, "fields": list(FIELDS), "cols": list(cols), "rows": [list(r) for r in zip(*cols.values())]}
 (ROOT / "data/colleges.json").write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False), "utf-8")
 
 if __name__ == "__main__":
-    print(f"{len(c)} colleges of {int(four_year.sum())} four-year; benchmark R2 {r2:.2f}, typical miss {np.abs(c.vs).mean()*100:.1f} pts")
+    print(f"{len(c)} four-year and {len(t)} two-year colleges of {int(four_year.sum())} four-year; benchmark R2 {r2:.2f}, typical miss {np.abs(c.vs).mean()*100:.1f} pts")
     print("price known", f"{net('').notna().mean():.0%}", "| file KB", (ROOT / "data/colleges.json").stat().st_size // 1024)
     print("raw grad vs admit rate corr", round(c.grad.corr(c.ADM_RATE), 2), "| vs-similar corr", round(c.vs.corr(c.ADM_RATE), 2),
           "| with pell", round(c.grad.corr(c.PCTPELL), 2), round(c.vs.corr(c.PCTPELL), 2))

@@ -14,6 +14,10 @@ almost no link to how selective a college is (correlation 0.02, against -0.51 fo
 proof that the college is the cause. Branch campuses aren't compared, because students who finish at another campus can
 count as not finishing.
 
+Community colleges get their own yardstick: of everyone who started, part-time students included, the share who earned
+a credential within eight years and the share who had moved to another college. Prices for them are resident tuition,
+because their reported average net prices vary too much to compare.
+
 Nothing is hidden quietly, either. Colleges that miss by one thing appear in a "close" list with the reason, and every
 home-state college in the data shows up on one list or the other. A test checks that.
 

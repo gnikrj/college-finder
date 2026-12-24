@@ -17,6 +17,7 @@
 .cf-say { background: var(--backdrop); color: #141a2a; padding: var(--space-8); margin: var(--space-6) 0 var(--space-8); font-family: var(--font-display); font-size: clamp(22px, 2.6vw, 29px); line-height: 1.75; }
 .cf-say select { font: inherit; line-height: 1.2; color: #2340c8; background: transparent; border: 0; border-bottom: 2px solid #2340c8; border-radius: 0; padding: 0 2px; max-width: 100%; cursor: pointer; field-sizing: content; }
 .cf-say option { font: 16px Arial, sans-serif; color: #141a2a; background: #fff; }
+.cf [hidden] { display: none !important; }
 .cf-say select:focus-visible { outline: 3px solid #2340c8; outline-offset: 2px; }
 .cf-top { display: grid; grid-template-columns: 5fr 6fr; gap: var(--space-8); align-items: center; }
 .cf-n { font-family: var(--font-display); font-size: clamp(72px, 11vw, 120px); line-height: .9; letter-spacing: -.03em; }
@@ -67,13 +68,13 @@
     <p class="lead">There are no rankings here. Finish the sentence, and see which of {{n}} colleges match.</p>
   </div>
   <form class="cf-say" id="say" aria-label="What you're looking for" onsubmit="return false">
-    I live in <select id="st" aria-label="Home state"></select>. My family earns <select id="inc" aria-label="Family income"></select>, and we could pay about <select id="bud" aria-label="Most we could pay a year"></select>. I want to study <select id="fld" aria-label="Field of study"></select> at a <select id="siz" aria-label="College size"></select> college <select id="geo" aria-label="How far from home"></select>, <select id="set" aria-label="Setting"></select>. What matters most to me is <select id="pri" aria-label="What matters most"></select>.
+    I live in <select id="st" aria-label="Home state"></select><span data-k="2">, close to <select id="near" aria-label="City near home"></select></span>.<span data-k="4"> My family earns <select id="inc" aria-label="Family income"></select>, and we could pay about <select id="bud" aria-label="Most we could pay a year"></select>.</span> I want to study <select id="fld" aria-label="Field of study"></select> at a <span data-k="4"><select id="siz" aria-label="College size"></select> </span><select id="kind" aria-label="Kind of college"></select><span data-k="4"> <select id="geo" aria-label="How far from home"></select>, <select id="set" aria-label="Setting"></select></span>. What matters most to me is <select id="pri" aria-label="What matters most"></select>.
   </form>
   <section class="cf-top" aria-label="How many fit">
     <div><div class="cf-n" id="n" aria-live="polite"></div><p id="nt"></p><div id="loose"></div></div>
     <canvas id="map" role="img" aria-label="Map of the United States with a dot for each college. Dark dots fit what you asked for."></canvas>
   </section>
-  <div class="cf-bar"><h2 id="lh">Colleges that fit</h2><label><input type="checkbox" id="half"> Only colleges that admit at least half of applicants</label></div>
+  <div class="cf-bar"><h2 id="lh">Colleges that fit</h2><label data-k="4"><input type="checkbox" id="half"> Only colleges that admit at least half of applicants</label></div>
   <p class="cf-note" id="how" style="margin-top:12px"></p>
   <ul class="cf-list" id="list"></ul>
   <p class="cf-more" style="margin-top:16px"><button id="more" type="button">Show 10 more</button></p>
@@ -96,16 +97,18 @@
   <section class="cf-sec">
     <h2>What the numbers mean</h2>
     <ul>
-      <li><strong>Price</strong> is what students who got federal aid paid on average for one year, after grants and scholarships, in your family's income range. It includes housing, food and books, and it isn't an offer. At small colleges it can jump around, because few families are in each range. At a public college in another state, I add the extra out-of-state tuition, so that number is an estimate.</li>
+      <li><strong>Price</strong> at a four-year college is what students who got federal aid paid on average for one year, after grants and scholarships, in your family's income range. It includes housing, food and books, and it isn't an offer. At small colleges it can jump around, because few families are in each range. At a public college in another state, I add the extra out-of-state tuition, so that number is an estimate.</li>
       <li><strong>Finished</strong> is the share of first-time, full-time students who graduated within six years. It leaves out students who transferred in.</li>
       <li><strong>Similar colleges</strong> is the graduation rate you'd expect from who enrolls: family income, test scores, age, part-time students, admission rate, size, and public or private. A college well above it is doing better than its student body alone would predict. It's a rough guide, usually off by about {{miss}} points, so I only point out gaps of 8 or more. I skip it for branch campuses and for colleges with fewer than 100 students to measure. It doesn't show that the college is the cause.</li>
       <li>Historically Black colleges average {{hbcu}} points below this estimate. The federal data doesn't measure family wealth, which may be part of the reason, so read their comparison with extra care.</li>
+      <li><strong>Community colleges</strong> get a different measure, because many students transfer before they finish. It follows everyone who started, part-time students too, for eight years. "Earned a credential" means a degree or certificate from that college, so places that award many short certificates look higher. "Moved on" means they hadn't earned one there but had enrolled somewhere else. The data doesn't say whether they finished there.</li>
+      <li><strong>Community college prices</strong> are a year of full-time tuition and fees for a resident. The average prices reported for these colleges vary too much to compare. Grants may cover some or all of it.</li>
       <li><strong>Pay</strong> is the median ten years after starting, for students who got federal aid and are working. It depends heavily on what people study.</li>
       <li><strong>Admits</strong> is the share of applicants who got in. It never moves a college up or down unless you choose "getting in."</li>
     </ul>
     <h2 style="margin-top:32px">What's not here</h2>
     <ul>
-      <li>For-profit colleges, fully online colleges, seminaries, two-year colleges, and colleges with fewer than 100 undergraduates.</li>
+      <li>For-profit colleges, fully online colleges, seminaries, technical centers that don't mainly award degrees, and colleges with fewer than 100 undergraduates.</li>
       <li>Most of what makes a place feel right. No dataset can tell you that. Visit, or talk to someone who goes there.</li>
       <li>Your answers. They stay in this page and aren't sent or stored anywhere.</li>
     </ul>
@@ -128,50 +131,80 @@ const DATA = {{data}};
     st: Object.entries(ST), inc: INC,
     bud: [["10000", "$10,000 a year"], ["15000", "$15,000 a year"], ["20000", "$20,000 a year"], ["25000", "$25,000 a year"], ["30000", "$30,000 a year"], ["40000", "$40,000 a year"], ["55000", "$55,000 a year"], ["0", "any price"]],
     fld: [["-1", "something, not sure what yet"]].concat(F.map((f, i) => [String(i), f.toLowerCase()])),
+    kind: [["4", "four-year college"], ["2", "community college"]], near: [["", "nowhere in particular"]],
     siz: [["0", "any-size"], ["1", "small (under 3,000)"], ["2", "medium (3,000 to 10,000)"], ["3", "large (over 10,000)"]],
     geo: [["s", "in my state"], ["n", "in my state or next door"], ["a", "anywhere in the country"]],
     set: [["0", "in any setting"], ["1", "in a city"], ["2", "in a suburb"], ["3", "in a town"], ["4", "in the country"]],
     pri: [["finish", "finishing my degree"], ["cost", "a low price"], ["small", "having fewer students per professor"], ["pay", "pay after college"], ["in", "getting in"]],
   };
-  const START = { st: "OH", inc: "3", bud: "0", fld: "-1", siz: "0", geo: "n", set: "0", pri: "finish" };
+  const PRI = { 4: OPT.pri, 2: [["finish", "finishing or moving on"], ["near", "staying close to home"], ["cost", "a low price"], ["small", "having fewer students per professor"], ["pay", "pay after college"]] };
+  const START = { kind: "4", near: "", st: "OH", inc: "3", bud: "0", fld: "-1", siz: "0", geo: "n", set: "0", pri: "finish" };
   for (const k in OPT) { $(k).innerHTML = OPT[k].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join(""); $(k).value = START[k]; }
 
   let q, shown = 10, cshown = 10, open = null; const saved = [];
   const home = (c) => c.st === q.st;
+  // Cities to measure from: every city in the state that has a college. Nothing is looked up online.
+  function cities(st) { const m = {}; for (const c of C) if (c.st === st) (m[c.city] ||= []).push(c); return Object.entries(m).map(([k, v]) => [k, v.reduce((t, c) => t + c.lat, 0) / v.length, v.reduce((t, c) => t + c.lon, 0) / v.length]).sort((a, b) => a[0].localeCompare(b[0])); }
+  let last = "", spot = null;
+  const fill = (id, opts, keep) => { $(id).innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join(""); $(id).value = opts.some((o) => o[0] === keep) ? keep : opts[0][0]; };
+  function sync() {
+    const k = $("kind").value, st = $("st").value;
+    if (last !== k + st) { const near = $("near").value; if (!last.startsWith(k)) fill("pri", PRI[k], $("pri").value); fill("near", [["", "nowhere in particular"]].concat(cities(st).map((x) => [x[0], x[0]])), near); last = k + st; }
+    document.querySelectorAll("[data-k]").forEach((e) => { e.hidden = e.dataset.k !== k; });
+    const at = cities(st).find((x) => x[0] === $("near").value); spot = k === "2" && at ? at : null;
+    if ($("pri").value === "near" && !spot) $("pri").value = "finish";
+  }
+  function miles(c) { if (!spot) return null; const r = Math.PI / 180, a = Math.sin((c.lat - spot[1]) * r / 2) ** 2 + Math.cos(c.lat * r) * Math.cos(spot[1] * r) * Math.sin((c.lon - spot[2]) * r / 2) ** 2; return 7918 * Math.asin(Math.sqrt(a)); }
   function price(c) {
+    if (c.cc) return { v: c.tuition, tuition: true };
     const i = Number(q.inc), own = c.net[i], base = own != null ? own : c.net[0];
     if (base == null) return { v: null };
     const extra = !home(c) && c.pub ? c.gap || 0 : 0;
     return { v: base + extra, extra, avg: i > 0 && own == null };
   }
   const TEST = {
-    geo: (c) => q.geo === "a" || home(c) || (q.geo === "n" && NB[q.st].split(" ").includes(c.st)),
+    kind: (c) => (q.kind === "2") === (c.cc === 1),
+    geo: (c) => q.kind === "2" ? home(c) : q.geo === "a" || home(c) || (q.geo === "n" && NB[q.st].split(" ").includes(c.st)),
     fld: (c) => q.fld < 0 ? !c.special : c.f[q.fld] >= 1,
-    bud: (c) => q.bud === "0" || (price(c).v != null && price(c).v <= Number(q.bud)),
-    siz: (c) => q.siz === "0" || (c.size < 3000 ? "1" : c.size <= 10000 ? "2" : "3") === q.siz,
-    set: (c) => q.set === "0" || String(c.set) === q.set,
+    bud: (c) => q.kind === "2" || q.bud === "0" || (price(c).v != null && price(c).v <= Number(q.bud)),
+    siz: (c) => q.kind === "2" || q.siz === "0" || (c.size < 3000 ? "1" : c.size <= 10000 ? "2" : "3") === q.siz,
+    set: (c) => q.kind === "2" || q.set === "0" || String(c.set) === q.set,
     half: (c) => !q.half || (c.admit != null && c.admit >= 50),
   };
   const LOOSE = { geo: "Look anywhere", fld: "Any field", bud: "Any price", siz: "Any size", set: "Any setting", half: "Any admission rate" };
-  const active = (k) => (k === "geo" ? q.geo !== "a" : k === "fld" ? q.fld !== "-1" : k === "half" ? q.half : q[k] !== "0");
+  const active = (k) => k !== "kind" && (q.kind === "2" ? k === "fld" && q.fld !== "-1" : k === "geo" ? q.geo !== "a" : k === "fld" ? q.fld !== "-1" : k === "half" ? q.half : q[k] !== "0");
 
   // rank 0 to 1 among all colleges, higher is better
   function ranks(get, up) { const v = C.map(get), s = v.filter((x) => x != null).sort((a, b) => a - b); return v.map((x) => { if (x == null) return null; let lo = 0, hi = s.length; while (lo < hi) { const m = (lo + hi) >> 1; if (s[m] < x) lo = m + 1; else hi = m; } const p = lo / s.length; return up ? p : 1 - p; }); }
-  const rg = ranks((c) => c.grad, true), rv = ranks((c) => (c.exp == null ? null : c.grad - c.exp), true);
-  C.forEach((c, i) => { c.finish = rg[i] == null ? -1 : rv[i] == null ? rg[i] / 2 + .25 : (rg[i] + rv[i]) / 2; });
-  const KEY = { finish: (c) => -c.finish, cost: (c) => price(c).v ?? 1e9, small: (c) => c.ratio ?? 99, pay: (c) => -(c.earn ?? 0), in: (c) => -(c.admit ?? -1) };
+  const rg = ranks((c) => (c.cc ? null : c.grad), true), rv = ranks((c) => (c.exp == null ? null : c.grad - c.exp), true);
+  C.forEach((c, i) => { c.finish = c.cc ? (c.grad == null ? -1 : (c.grad + (c.moved || 0)) / 100) : rg[i] == null ? -1 : rv[i] == null ? rg[i] / 2 + .25 : (rg[i] + rv[i]) / 2; });
+  const KEY = { near: (c) => miles(c) ?? 1e9, finish: (c) => -c.finish, cost: (c) => price(c).v ?? 1e9, small: (c) => c.ratio ?? 99, pay: (c) => -(c.earn ?? 0), in: (c) => -(c.admit ?? -1) };
   const HOW = {
     finish: "Sorted by how many students finish: half on the rate itself, half on how it compares with colleges that enroll similar students.",
-    cost: "Sorted by price for a family like yours, lowest first.", small: "Sorted by students per professor, fewest first. That isn't the same as class size, so ask.",
+    near: "Sorted by distance in a straight line, nearest first.", cost: "Sorted by price for a family like yours, lowest first.", small: "Sorted by students per professor, fewest first. That isn't the same as class size, so ask.",
     pay: "Sorted by typical pay ten years after starting, highest first. This mostly reflects what students study there.", in: "Sorted by the share of applicants admitted, highest first.",
   };
 
   const SIZE = (n) => n.toLocaleString("en-US") + " undergraduates", SET = ["", "city", "suburb", "town", "country"];
   function versus(c) {
+    if (c.cc) return "";
     if (c.grad == null) return ""; if (c.exp == null) return c.few ? "from a small group" : "branch campus";
     const d = c.grad - c.exp; return Math.abs(d) < GAP ? "about as expected" : `${Math.abs(d)} points ${d > 0 ? "above" : "below"} similar`;
   }
+  function detail2(c) {
+    const row = (l, v, me) => `<span class="${me ? "me" : ""}">${l}</span><span class="${me ? "me" : ""}">${v == null ? "not reported" : `<i style="width:${v * .62}%"></i>${v}%`}</span>`;
+    const rest = c.grad == null || c.moved == null ? null : Math.max(0, 100 - c.grad - c.moved);
+    const top = c.f.map((v, k) => [v, F[k]]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 4).map((x) => `${x[1]} (${x[0]}%)`).join(", ");
+    const ask = ["Which four-year colleges take your credits, and is that in writing?", "If I transfer, which classes count toward my major there, and not only as electives?", "Can I start on a transfer plan with an advisor in my first semester?"];
+    if (q.fld >= 0) ask.splice(2, 0, `Does your ${F[q.fld].toLowerCase()} program lead to a job, a transfer, or both?`);
+    const link = (u, l) => u && /^https?:\/\//i.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${l}</a>` : "";
+    return `<div class="cf-d"><div><h4>Where students were eight years after starting</h4><div class="cf-pb">${row("Earned a credential", c.grad, true)}${row("Moved on", c.moved, true)}${row("Neither, or unknown", rest)}</div><p class="cf-note" style="margin-top:10px">Everyone who started is counted, including part-time students.</p></div>
+      <div><h4>What it costs</h4><p>${c.tuition == null ? "Tuition isn't reported." : `A year of full-time tuition and fees is about ${near(c.tuition)} for a resident.`} Books, food, housing and getting there are extra, and grants can bring it down.</p><p>${link(c.calc, "Get your own estimate from the college")}</p></div>
+      <div><h4>After, and what people study</h4><p>${c.earn ? `Typical pay ten years after starting is ${near(c.earn)}.` : ""}</p><p>Most common programs: ${top || "not reported"}.</p>${c.watch ? "<p><strong>The federal government has this college under extra financial oversight.</strong> Ask why.</p>" : ""}<p>${link(c.web, "College website")}</p></div>
+      <div><h4>What I'd ask them</h4><ul>${ask.map((a) => `<li>${a}</li>`).join("")}</ul></div></div>`;
+  }
   function detail(c) {
+    if (c.cc) return detail2(c);
     const i = Number(q.inc), p = price(c), nets = [1, 2, 3, 4, 5].map((k) => c.net[k] == null ? null : c.net[k] + p.extra), mx = Math.max(...nets.filter((x) => x != null), 1);
     const LAB = ["", "$30,000 or less", "$30,001–48,000", "$48,001–75,000", "$75,001–110,000", "Over $110,000"];
     const bars = nets.map((v, k) => `<span class="${k + 1 === i ? "me" : ""}">${LAB[k + 1]}</span><span class="${k + 1 === i ? "me" : ""}">${v == null ? "not reported" : `<i style="width:${v / mx * 62}%"></i>${near(v)}`}</span>`).join("");
@@ -196,6 +229,7 @@ const DATA = {{data}};
   const KIND = { 1: "in a city", 2: "in a suburb", 3: "in a town", 4: "in the country" };
   function why(c) {
     const p = price(c), W = {
+      kind: () => c.cc ? "a community college" : "a four-year college",
       geo: () => `in ${ST[c.st]}`, fld: () => q.fld < 0 ? "a specialized college, so pick a field to include it" : `no degrees reported in ${F[q.fld].toLowerCase()}`,
       bud: () => p.v == null ? "price not reported" : `${near(p.v - Number(q.bud))} a year over what you said`, siz: () => `${SIZE(c.size)}`, set: () => KIND[c.set], half: () => c.admit == null ? "admission rate not reported" : `admits ${c.admit}%`,
     };
@@ -203,10 +237,10 @@ const DATA = {{data}};
   }
   function card(c, note) {
     const p = price(c), tags = [c.hbcu ? "historically Black college" : "", c.women ? "women's college" : "", c.men ? "men's college" : ""].filter(Boolean);
-    return `<li class="cf-c"><div class="cf-h"><div><h3>${esc(c.name)}</h3><div class="where">${esc(c.city)}, ${c.st} · ${c.pub ? "public" : "private"}, ${SET[c.set]} · ${SIZE(c.size)}${tags.length ? " · " + tags.join(", ") : ""}</div>${note ? `<div class="cf-why">${note}</div>` : ""}</div>
-      <div class="cf-f"><b>${p.v == null ? "–" : near(p.v)}</b><span>${p.v == null ? "price not reported" : p.extra ? "a year, estimated" : p.avg ? "a year, all incomes" : "a year"}</span></div>
-      <div class="cf-f"><b>${c.grad == null ? "–" : c.grad + "%"}</b><span>${c.grad == null ? "finishing rate not reported" : "finished, " + versus(c)}</span></div>
-      <div class="cf-f"><b>${q.pri === "small" ? c.ratio ?? "–" : q.pri === "pay" ? (c.earn ? "$" + Math.round(c.earn / 1000) + "k" : "–") : c.admit == null ? "–" : c.admit + "%"}</b><span>${q.pri === "small" ? "students per professor" : q.pri === "pay" ? "typical pay" : c.admit == null ? "admission rate not reported" : c.open ? "admitted, open to all" : "admitted"}</span></div>
+    return `<li class="cf-c"><div class="cf-h"><div><h3>${esc(c.name)}</h3><div class="where">${esc(c.city)}, ${c.st} · ${miles(c) != null ? `about ${Math.round(miles(c))} miles away · ` : ""}${c.pub ? "public" : "private"}${c.cc ? " two-year" : ""}, ${SET[c.set]} · ${SIZE(c.size)}${tags.length ? " · " + tags.join(", ") : ""}</div>${note ? `<div class="cf-why">${note}</div>` : ""}</div>
+      <div class="cf-f"><b>${p.v == null ? "–" : near(p.v)}</b><span>${p.v == null ? "price not reported" : p.tuition ? "tuition a year" : p.extra ? "a year, estimated" : p.avg ? "a year, all incomes" : "a year"}</span></div>
+      <div class="cf-f"><b>${c.grad == null ? "–" : c.grad + "%"}</b><span>${c.grad == null ? "finishing rate not reported" : c.cc ? "earned a credential" : "finished, " + versus(c)}</span></div>
+      <div class="cf-f"><b>${q.pri === "small" ? c.ratio ?? "–" : q.pri === "pay" ? (c.earn ? "$" + Math.round(c.earn / 1000) + "k" : "–") : c.cc ? (c.moved == null ? "–" : c.moved + "%") : c.admit == null ? "–" : c.admit + "%"}</b><span>${q.pri === "small" ? "students per professor" : q.pri === "pay" ? "typical pay" : c.cc ? "moved on to another college" : c.admit == null ? "admission rate not reported" : c.open ? "admitted, open to all" : "admitted"}</span></div>
       <div class="cf-act"><button type="button" data-open="${c.id}" aria-expanded="${open === c.id}" aria-label="${open === c.id ? "Close" : "Details for"} ${esc(c.name)}">${open === c.id ? "Close" : "Details"}</button><button type="button" data-save="${c.id}" aria-pressed="${saved.includes(c.id)}" aria-label="Save ${esc(c.name)}">${saved.includes(c.id) ? "Saved" : "Save"}</button></div></div>${open === c.id ? detail(c) : ""}</li>`;
   }
 
@@ -219,7 +253,7 @@ const DATA = {{data}};
     cv.width = w * dp; cv.height = h * dp; g.scale(dp, dp);
     const k = Math.min(w / .82, h / .52), X = (c) => w / 2 + c.xy[0] * k, Y = (c) => h * .47 + c.xy[1] * k, on = new Set(fit);
     const dot = (c, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(X(c), Y(c), r, 0, 7); g.fill(); };
-    C.forEach((c) => { if (!on.has(c)) dot(c, 1.8, "#cfc6b6"); });
+    C.forEach((c) => { if (!on.has(c) && TEST.kind(c)) dot(c, 1.8, "#cfc6b6"); });
     C.forEach((c) => { if (on.has(c)) dot(c, 3.2, s.getPropertyValue("--ink")); });
     g.fillStyle = s.getPropertyValue("--weimaraner"); g.font = "12px Arial"; g.textAlign = "center";
     for (const st of ["AK", "HI"]) { const L = C.filter((c) => c.st === st); if (L.length) g.fillText(ST[st], L.reduce((t, c) => t + X(c), 0) / L.length, Math.min(h - 4, Math.max(...L.map(Y)) + 18)); }
@@ -228,25 +262,25 @@ const DATA = {{data}};
   function compare() {
     const S = saved.map((id) => C.find((c) => c.id === id)), el = $("saved");
     if (!S.length) { el.innerHTML = ""; return; }
-    const R = [["Price for my family", (c) => { const p = price(c); return p.v == null ? "not reported" : near(p.v) + (p.extra ? " (estimate)" : ""); }], ["Finish in six years", (c) => c.grad == null ? "not reported" : `${c.grad}%, ${versus(c)}`], ["Pell Grant students who finish", (c) => c.gradp == null ? "not reported" : c.gradp + "%"], ["Admitted", (c) => c.admit == null ? "not reported" : c.admit + "%"], ["Undergraduates", (c) => c.size.toLocaleString("en-US")], ["Students per professor", (c) => c.ratio ?? "not reported"], ["Pay ten years after starting", (c) => c.earn ? near(c.earn) : "not reported"], ["Federal debt at graduation", (c) => c.debt ? near(c.debt) : "not reported"]];
+    const R = [["Price for my family", (c) => { const p = price(c); return p.v == null ? "not reported" : near(p.v) + (p.tuition ? " (tuition only)" : p.extra ? " (estimate)" : ""); }], ["Finish", (c) => c.grad == null ? "not reported" : c.cc ? `${c.grad}% earned a credential, ${c.moved}% moved on (eight years)` : `${c.grad}% in six years, ${versus(c)}`], ["Pell Grant students who finish", (c) => c.gradp == null ? "not reported" : c.gradp + "%"], ["Admitted", (c) => c.admit == null ? "not reported" : c.admit + "%"], ["Undergraduates", (c) => c.size.toLocaleString("en-US")], ["Students per professor", (c) => c.ratio ?? "not reported"], ["Pay ten years after starting", (c) => c.earn ? near(c.earn) : "not reported"], ["Federal debt at graduation", (c) => c.debt ? near(c.debt) : "not reported"]];
     if (q.fld >= 0) R.splice(4, 0, [`Degrees in ${F[q.fld].toLowerCase()}`, (c) => c.f[q.fld] + "%"]);
-    const hard = S.length > 1 && S.every((c) => c.admit != null && c.admit < 50), dear = q.bud !== "0" && S.every((c) => (price(c).v ?? 1e9) > Number(q.bud));
+    const hard = S.length > 1 && S.every((c) => c.admit != null && c.admit < 50), dear = q.bud !== "0" && q.kind === "4" && S.every((c) => (price(c).v ?? 1e9) > Number(q.bud));
     el.innerHTML = `<h2>My list</h2>${hard ? "<p>Every college on your list turns away more than half of its applicants. Add one or two that are easier to get into.</p>" : ""}${dear ? "<p>Everything on your list costs more than you said you could pay.</p>" : ""}<div class="cf-cmp"><table><thead><tr><th></th>${S.map((c) => `<th scope="col">${esc(c.name)}<br><button type="button" data-save="${c.id}" style="margin-top:6px">Remove</button></th>`).join("")}</tr></thead><tbody>${R.map(([l, f]) => `<tr><th scope="row">${l}</th>${S.map((c) => `<td>${f(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="cf-more" style="margin-top:16px"><button type="button" id="print">Print my list</button></p><p class="cf-note">Your list disappears when you close this page, so print it if you want to keep it.</p>`;
     $("print").onclick = () => window.print();
   }
 
   function run() {
-    q = { half: $("half").checked }; for (const k in OPT) q[k] = $(k).value;
+    sync(); q = { half: $("half").checked && $("kind").value === "4" }; for (const k in OPT) q[k] = $(k).value;
     const keys = Object.keys(TEST), fit = C.filter((c) => keys.every((k) => TEST[k](c)));
     fit.sort((a, b) => KEY[q.pri](a) - KEY[q.pri](b) || b.finish - a.finish);
-    $("n").textContent = fit.length.toLocaleString("en-US"); $("nt").textContent = fit.length === 1 ? "college fits." : "colleges fit.";
+    $("n").textContent = fit.length.toLocaleString("en-US"); $("nt").textContent = `${q.kind === "2" ? "community " : ""}${fit.length === 1 ? "college fits." : "colleges fit."}`;
     const more = keys.filter(active).map((k) => [k, C.filter((c) => keys.every((j) => j === k || TEST[j](c))).length - fit.length]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
     $("loose").innerHTML = more.length ? `<p class="cf-note" style="margin:12px 0 0">See more by changing one thing:</p><ul class="cf-loose">${more.map(([k, n]) => `<li><button type="button" data-loose="${k}">${LOOSE[k]} (+${n.toLocaleString("en-US")})</button></li>`).join("")}</ul>` : "";
-    $("how").textContent = HOW[q.pri] + (q.fld === "-1" ? " Specialized colleges, like art and nursing schools, show up once you pick a field." : "");
+    $("how").textContent = q.kind === "2" ? (q.pri === "finish" ? "Sorted by the share of students who earned a credential or moved on to another college." : HOW[q.pri].replace(" for a family like yours", "")) + (q.fld !== "-1" ? " These award degrees or certificates in that field. If you plan to transfer, you can start with general courses at most community colleges, so also look at \"not sure what yet.\"" : "") : HOW[q.pri] + (q.fld === "-1" ? " Specialized colleges, like art and nursing schools, show up once you pick a field." : "");
     $("list").innerHTML = fit.length ? fit.slice(0, shown).map((c) => card(c)).join("") : `<li class="cf-empty">Nothing fits all of that. Try one of the changes above.</li>`;
     $("more").hidden = fit.length <= shown; map(fit); compare();
     // Close: every home-state college that missed, then others that miss by one thing (and by no more than $10,000 on price).
-    const near1 = C.map((c) => [c, keys.filter((k) => !TEST[k](c))]).filter(([c, m]) => m.length && (home(c) || (m.length === 1 && m[0] !== "geo" && m[0] !== "fld" && (m[0] !== "bud" || (price(c).v != null && price(c).v - Number(q.bud) <= 10000)))));
+    const near1 = C.map((c) => [c, keys.filter((k) => !TEST[k](c))]).filter(([c, m]) => m.length && !m.includes("kind") && (home(c) || (m.length === 1 && m[0] !== "geo" && m[0] !== "fld" && (m[0] !== "bud" || (price(c).v != null && price(c).v - Number(q.bud) <= 10000)))));
     const over = ([c, m]) => m.includes("bud") ? (price(c).v ?? 1e9) : 0;
     near1.sort((a, b) => home(b[0]) - home(a[0]) || a[1].length - b[1].length || over(a) - over(b) || KEY[q.pri](a[0]) - KEY[q.pri](b[0]));
     const mine = near1.filter(([c]) => home(c)).length;
@@ -260,10 +294,11 @@ const DATA = {{data}};
   function find() {
     const w = plain($("look").value); if (w.length < 3) { $("found").innerHTML = ""; return; }
     const words = w.split(" "), hit = C.filter((c) => { const n = plain(c.name); return words.every((x) => n.includes(x)); }).sort((a, b) => b.size - a.size).slice(0, 8);
-    $("found").innerHTML = hit.length ? hit.map((c) => { const y = why(c); return card(c, y.length ? "Not on your list: " + y.join("; ") : "On your list"); }).join("") : `<li class="cf-empty">Not in this finder. It may be a two-year, for-profit, online or very small college, or go by a longer official name.</li>`;
+    $("found").innerHTML = hit.length ? hit.map((c) => { const y = why(c); return card(c, y.length ? "Not on your list: " + y.join("; ") : "On your list"); }).join("") : `<li class="cf-empty">Not in this finder. It may be a for-profit, online or very small college, or go by a longer official name.</li>`;
   }
   $("look").addEventListener("input", find);
   $("cmore").onclick = () => { cshown += 10; run(); };
+  $("near").addEventListener("change", () => { if ($("near").value) $("pri").value = "near"; });
   $("say").addEventListener("change", () => { cshown = 10; shown = 10; open = null; run(); });
   $("half").addEventListener("change", () => { shown = 10; run(); });
   $("more").onclick = () => { shown += 10; run(); };
