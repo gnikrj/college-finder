@@ -41,7 +41,7 @@ lists().forEach(i=>document.querySelector('#saved [data-save="'+i+'"]').click())
 const body=()=>decodeURIComponent($('mail').href.split('&body=')[1]),names=()=>[...document.querySelectorAll('#saved thead th')].slice(1).map(e=>e.firstChild.textContent),mails=[];let k=0;
 while($('more')&&!$('more').hidden)$('more').click();for(const n of [2,6,14,45]){while(k<n)document.querySelectorAll('#list [data-save]')[k++].click();const b=body(),N=names(),miss=N.filter(x=>!b.includes('\\n'+x+',')).length,more=+((/and ([0-9]+) more/.exec(b)||[0,0])[1]);
 mails.push([n,$('mail').href.length,miss]);back.push(N.length===n,$('mail').href.length<=1800,miss===more,!/undefined|null|NaN/.test(b),$('mail').href.startsWith('mailto:?subject='));}
-set({kind:'4',st:'NC',near:'',geo:'s',siz:'0',bud:'0',pri:'finish'});while(!$('more').hidden)$('more').click();const row=i=>[...document.querySelector('#list [data-open="'+i+'"]').closest('li').querySelectorAll('.cf-f')].map(e=>e.querySelector('b').textContent+' '+e.querySelector('.lab').textContent),duke=row(198419),cols=[...document.querySelectorAll('#list .cf-cols span')].map(e=>e.textContent).filter(Boolean);const live=CF.C.map(c=>[c.id,c.live,CF.full(c),CF.price(c).extra]);document.querySelector('#list [data-open="198419"]').click();const bill=[...document.querySelectorAll('#list .cf-cost td')].map(e=>e.textContent);const aid=CF.C.map(c=>[c.id,c.aid,c.back,c.ontime]);document.body.innerHTML='<pre id=o>'+JSON.stringify({out,back,aid,mails,duke,cols,live,bill}).replace(/</g,'')+'</pre>'})()</script></body>"""
+set({kind:'4',st:'NC',near:'',geo:'s',siz:'0',bud:'0',pri:'finish'});while(!$('more').hidden)$('more').click();const row=i=>[...document.querySelector('#list [data-open="'+i+'"]').closest('li').querySelectorAll('.cf-f')].map(e=>e.querySelector('b').textContent+' '+e.querySelector('.lab').textContent),duke=row(198419),cols=[...document.querySelectorAll('#list .cf-cols span')].map(e=>e.textContent).filter(Boolean);const live=CF.C.map(c=>[c.id,c.live,CF.full(c),CF.price(c).extra]),apps=CF.C.map(c=>[c.id,c.apps]),shown=document.querySelector('#list [data-open="198419"]').closest('li').querySelector('.cf-f:nth-child(5)').textContent;document.querySelector('#list [data-open="198419"]').click();const bill=[...document.querySelectorAll('#list .cf-cost td')].map(e=>e.textContent);const aid=CF.C.map(c=>[c.id,c.aid,c.back,c.ontime]);document.body.innerHTML='<pre id=o>'+JSON.stringify({out,back,aid,mails,duke,cols,live,bill,apps,shown}).replace(/</g,'')+'</pre>'})()</script></body>"""
 chrome = next(p for p in (r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe") if Path(p).exists())
 tmp = Path(tempfile.mkdtemp())
 (tmp / "t.html").write_text((ROOT / "index.html").read_text("utf-8").replace("</body>", JS % json.dumps(CASES)), "utf-8")
@@ -78,6 +78,12 @@ sfa = sfa[["ANYAIDP", "AGRNT_P", "IGRNT_P", "IGRNT_A", "PGRNT_P", "LOAN_P"]].app
 small = dict(zip(*[[r[J["cols"].index(k)] for r in J["rows"]] for k in ("id", "few")]))
 group = full[["OMACHT8_FTFT", "OMACHT8_PTFT", "OMACHT8_FTNFT", "OMACHT8_PTNFT"]].fillna(0).sum(axis=1)
 assert all(small[i] == int(group[i] < 200) for i in kind if kind[i] == 1), "small-group note"
+adm = pd.read_csv(ROOT / "data/raw/adm2024.csv").set_index("UNITID")
+for i, n in res["apps"]:
+    if n is None: assert pd.isna(full.ADM_RATE[i]) or i not in adm.index or pd.isna(adm.APPLCN[i]), i
+    else: assert n == adm.APPLCN[i] and abs(adm.ADMSSN[i] / n - full.ADM_RATE[i]) < .001, i
+assert res["shown"] == "6%Admittedof 51,795 applicants", res["shown"]
+print("ok applications match admission rates for", sum(n is not None for _, n in res["apps"]), "colleges")
 totals = 0
 for i, (room, books, other, on), total, extra in res["live"]:
     r = full.loc[i]; side = "ON" if pd.notna(r.ROOMBOARD_ON) and pd.notna(r.OTHEREXPENSE_ON) else "OFF"

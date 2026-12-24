@@ -4,8 +4,11 @@ Download first (24 MB, US Department of Education, updated Nov 2, 2026) and unzi
 https://ed-public-download.scorecard.network/downloads/Most-Recent-Cohorts-Institution_11022026.zip
 
 Also grants and loans for 2022-23, final release (March 2026), from the IPEDS 2023-24 Access database (92 MB). Unzip it and
-run src/aid_from_access.ps1 on it, which writes data/raw/sfa2223_final.csv:
+run src/from_access.ps1 on it, which writes data/raw/sfa2223_final.csv:
 https://nces.ed.gov/ipeds/tablefiles/zipfiles/IPEDS_2023-24_Final.zip
+
+And applications for fall 2024, provisional release, the same way (67 MB), which writes data/raw/adm2024.csv:
+https://nces.ed.gov/ipeds/tablefiles/zipfiles/IPEDS_2024-25_Provisional.zip
 """
 import json
 from pathlib import Path
@@ -20,6 +23,9 @@ aid = pd.read_csv(ROOT / "data/raw/sfa2223_final.csv", low_memory=False)
 aid.columns = [k.strip().upper() for k in aid.columns]
 aid = aid.set_index("UNITID")[["ANYAIDP", "AGRNT_P", "IGRNT_P", "IGRNT_A", "PGRNT_P", "LOAN_P"]].apply(pd.to_numeric, errors="coerce")
 d = d.merge(aid, how="left", left_on="UNITID", right_index=True, validate="one_to_one")  # first-time, full-time students
+
+apps = pd.read_csv(ROOT / "data/raw/adm2024.csv").set_index("UNITID")[["APPLCN"]].apply(pd.to_numeric, errors="coerce")
+d = d.merge(apps, how="left", left_on="UNITID", right_index=True, validate="one_to_one")
 
 # Fields of study in plain words -> Scorecard CIP families (share of undergraduate awards)
 FIELDS = {
@@ -81,7 +87,7 @@ def table(c, **own):
     "net": [list(t) for t in zip(*[num(c[f"NPT4{k}_PUB"].where(c.CONTROL == 1, c[f"NPT4{k}_PRIV"])) for k in ("", 1, 2, 3, 4, 5)])],
     "tuition": num(c.TUITIONFEE_IN), "aid": [list(t) for t in zip(*[num(c[k]) for k in ("ANYAIDP", "AGRNT_P", "IGRNT_P", "IGRNT_A", "PGRNT_P", "LOAN_P")])],
     "back": pct(c.RET_FT4.fillna(c.RET_FTL4)), "ontime": pct(c.C100_4.where(big_class(c))),
-    "gap": num((c.TUITIONFEE_OUT - c.TUITIONFEE_IN).clip(lower=0).where(c.CONTROL == 1, 0)), "live": living(c),
+    "gap": num((c.TUITIONFEE_OUT - c.TUITIONFEE_IN).clip(lower=0).where(c.CONTROL == 1, 0)), "live": living(c), "apps": num(c.APPLCN.where(c.ADM_RATE.notna())),
     "test": num(c.ADMCON7), "hbcu": num(c.HBCU), "women": num(c.WOMENONLY), "men": num(c.MENONLY),
     "special": num(c.CCBASIC.between(24, 32).astype(int)), "watch": num(c.HCM2),
     "web": [url(u) for u in c.INSTURL], "calc": [url(u) for u in c.NPCURL],

@@ -10,7 +10,7 @@ Data: US Department of Education, [College Scorecard](https://collegescorecard.e
 ## How it works
 
 The list shows four plain numbers: full tuition and fees before any aid, the share of freshmen who got financial aid, the
-share who graduated within six years, and the share of applicants admitted. Details break out room and board, books and other costs,
+share who graduated within six years, and the share of applicants admitted, with how many applied. Details break out room and board, books and other costs,
 what families paid after aid by income, and pay after college. Rates from fewer than 100 students sort after the rest.
 
 Community colleges get their own yardstick: of everyone who started, part-time students included, the share who earned
