@@ -28,13 +28,22 @@ const L=[...document.querySelectorAll('#list .cf-c')];const ids=L.map(e=>+(e.que
 const price=ids.map(i=>CF.price(CF.C.find(c=>c.id===i)).v);let bad=0;
 for(const i of ids.slice(0,60)){document.querySelector(`[data-open="${i}"]`).click();if(/NaN|undefined|null|Infinity/.test(document.getElementById('list').innerText))bad++;}
 out.push({close,cbad:/NaN|undefined|null|Infinity/.test(L0),home:CF.C.filter(x=>x.st===c.st&&x.cc===(c.kind==='2'?1:0)).map(x=>x.id),n:document.getElementById('n').textContent,ids,price,bad});}
-document.body.innerHTML='<pre id=o>'+JSON.stringify(out)+'</pre>'})()</script></body>"""
+const $=i=>document.getElementById(i),ev=()=>$('say').dispatchEvent(new Event('change')),P=(a,n)=>[...document.querySelectorAll('#prof [data-p='+a+']')].find(b=>!n||b.dataset.name===n);
+const set=o=>{for(let z=0;z<2;z++){for(const k in o)$(k).value=o[k];ev();}},lists=()=>[...document.querySelectorAll('#saved [data-save]')].map(b=>+b.dataset.save);lists().forEach(i=>document.querySelector('#saved [data-save="'+i+'"]').click());
+set({kind:'2',st:'NC',near:'Durham',pri:'near',fld:'-1'});document.querySelector('#list [data-save]').click();const A=lists(),nA=$('n').textContent;$('pname').value='<b>Sam';P('save').click();
+set({kind:'4',st:'TX',geo:'s',siz:'3'});document.querySelector('#list [data-save]').click();const B=lists();$('pname').value='Two';P('save').click();const inj=document.querySelectorAll('#prof b').length;
+P('open','<b>Sam').click();const back=[JSON.stringify(lists())===JSON.stringify(A),$('n').textContent===nA,$('kind').value==='2',$('near').value==='Durham',$('pri').value==='near',B.length===2,inj===0];
+P('drop').click();const left=Object.keys(JSON.parse(localStorage.getItem('college-finder-profiles')));P('open','Two').click();back.push(left.join()==='Two',lists().length===2,$('st').value==='TX');P('drop').click();back.push(localStorage.getItem('college-finder-profiles')===null);
+const aid=CF.C.map(c=>[c.id,c.aid,c.back,c.ontime]);document.body.innerHTML='<pre id=o>'+JSON.stringify({out,back,aid}).replace(/</g,'')+'</pre>'})()</script></body>"""
 chrome = next(p for p in (r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe") if Path(p).exists())
 tmp = Path(tempfile.mkdtemp())
 (tmp / "t.html").write_text((ROOT / "index.html").read_text("utf-8").replace("</body>", JS % json.dumps(CASES)), "utf-8")
 dom = subprocess.run([chrome, "--headless=new", "--disable-gpu", f"--user-data-dir={tmp/'u'}", "--virtual-time-budget=60000", "--dump-dom", (tmp / "t.html").as_uri()],
                      capture_output=True, timeout=110).stdout.decode("utf-8", "replace")
-got = json.loads(html.unescape(re.search(r'<pre id="o">(.*?)</pre>', dom, re.S)[1]))
+res = json.loads(html.unescape(re.search(r'<pre id="o">(.*?)</pre>', dom, re.S)[1]))
+got = res["out"]
+assert all(res["back"]), ("profiles", res["back"])
+print("ok profiles save, reopen and delete")
 
 d = pd.read_csv(ROOT / "data/raw/Most-Recent-Cohorts-Institution.csv", low_memory=False, na_values=["PS", "NA", "NULL"]).set_index("UNITID")
 raw = d
@@ -43,9 +52,23 @@ kind = {r[J["cols"].index("id")]: r[J["cols"].index("cc")] for r in J["rows"]}
 d = d.loc[list(kind)]
 nc = raw[(raw.STABBR == "NC") & (raw.CONTROL == 1) & (raw.ICLEVEL == 2) & (raw.UGDS >= 100) & (raw.CURROPER == 1)]
 assert len(nc) == 58 and all(kind.get(i) == 1 for i in nc.index), "an NC community college is missing"
+out = {n for v in J["left"].values() for n, *_ in v}
+ba = raw[(raw.HIGHDEG >= 3) & raw.PREDDEG.isin([1, 2, 3]) & raw.UGDS.notna() & (raw.ST_FIPS <= 56)]
+assert all(i in kind or n in out for i, n in ba.INSTNM.items()), "a bachelor's college is neither shown nor named"
+print("ok every bachelor's college is shown or named; NC:", sum(ba.STABBR == "NC"), "=", sum(i in kind for i in ba.index[ba.STABBR == "NC"]), "+", len(J["left"]["NC"]))
 CIP = [[50],[26],[52],[9,10],[11],[43],[13],[14,15],[23],[3],[1],[54],[16],[27],[51],[38,39],[40],[42],[44],[45],[31],[4],[5],[24],[30],[46,47,48],[12]]
 NEXT = {"OH": "IN KY MI PA WV", "GA": "AL FL NC SC TN"}
 full = d
+sfa = pd.read_csv(ROOT / "data/raw/sfa2223.csv", low_memory=False, index_col=0)
+sfa.columns = [k.strip() for k in sfa.columns]
+same = lambda a, b: (a is None and pd.isna(b)) or (a is not None and abs(a - float(b)) <= 0.51)
+num = lambda v: pd.to_numeric(v, errors="coerce")
+sfa = sfa[["ANYAIDP", "AGRNT_P", "IGRNT_P", "IGRNT_A", "PGRNT_P", "LOAN_P"]].apply(num).reindex(full.index)
+for i, a, back, ontime in res["aid"]:
+    assert all(same(x, y) for x, y in zip(a, sfa.loc[i])), (i, a, list(sfa.loc[i]))
+    r = full.loc[i]
+    assert same(back, 100 * (r.RET_FT4 if pd.notna(r.RET_FT4) else r.RET_FTL4)) and (ontime is None or same(ontime, 100 * r.C100_4)), i
+print("ok aid, return and on-time figures for", len(res["aid"]), "colleges")
 for c, g in zip(CASES, got):
     d = full[[kind[i] == (c["kind"] == "2") for i in full.index]]
     pub, k = d.CONTROL == 1, "" if c["inc"] == "0" else c["inc"]
@@ -61,7 +84,7 @@ for c, g in zip(CASES, got):
     if c["siz"] != "0": m &= {"1": d.UGDS < 3000, "2": d.UGDS.between(3000, 10000), "3": d.UGDS > 10000}[c["siz"]]
     if c["set"] != "0": m &= d.LOCALE // 10 == int(c["set"])
     if c["half"]: m &= (d.ADM_RATE.where(d.OPENADMP != 1, 1) * 100).round() >= 50
-    m &= (~d.CCBASIC.between(24, 32)) if c["fld"] == "-1" else ((d[[f"PCIP{x:02d}" for x in CIP[int(c["fld"])]]].sum(axis=1) * 100).round() >= 1)
+    m &= (~d.CCBASIC.between(24, 32) | (d.STABBR == c["st"])) if c["fld"] == "-1" else ((d[[f"PCIP{x:02d}" for x in CIP[int(c["fld"])]]].sum(axis=1) * 100).round() >= 1)
     want = set(d.index[m])
     assert set(g["ids"]) == want, (c, len(g["ids"]), len(want), list(set(g["ids"]) ^ want)[:5])
     assert int(g["n"].replace(",", "")) == len(want) and g["bad"] == 0, (g["n"], g["bad"])

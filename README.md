@@ -18,7 +18,10 @@ Community colleges get their own yardstick: of everyone who started, part-time s
 a credential within eight years and the share who had moved to another college. Prices for them are resident tuition,
 because their reported average net prices vary too much to compare.
 
-Nothing is hidden quietly, either. Colleges that miss by one thing appear in a "close" list with the reason, and every
+Grant and loan shares come from the 2022-23 federal student financial aid survey (IPEDS) and cover first-time, full-time
+students.
+
+Nothing is hidden quietly, either. Bachelor's colleges that are left out are named by state, with the reason. Colleges that miss by one thing appear in a "close" list with the reason, and every
 home-state college in the data shows up on one list or the other. A test checks that.
 
 ## Build

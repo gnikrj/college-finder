@@ -2,6 +2,9 @@
 
 Download first (24 MB, US Department of Education, updated Nov 2, 2026) and unzip into data/raw/:
 https://ed-public-download.scorecard.network/downloads/Most-Recent-Cohorts-Institution_11022026.zip
+
+Also the IPEDS Student Financial Aid file for 2022-23 (final release), unzipped as data/raw/sfa2223.csv:
+https://nces.ed.gov/ipeds/datacenter/data/SFA2223.zip
 """
 import json
 from pathlib import Path
@@ -12,6 +15,11 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 d = pd.read_csv(ROOT / "data/raw/Most-Recent-Cohorts-Institution.csv", low_memory=False,
                 na_values=["PS", "NA", "NULL", "PrivacySuppressed"])
+
+aid = pd.read_csv(ROOT / "data/raw/sfa2223.csv", low_memory=False)
+aid.columns = [k.strip().upper() for k in aid.columns]
+aid = aid.set_index("UNITID")[["ANYAIDP", "AGRNT_P", "IGRNT_P", "IGRNT_A", "PGRNT_P", "LOAN_P"]].apply(pd.to_numeric, errors="coerce")
+d = d.merge(aid, how="left", left_on="UNITID", right_index=True, validate="one_to_one")  # first-time, full-time students
 
 # Fields of study in plain words -> Scorecard CIP families (share of undergraduate awards)
 FIELDS = {
@@ -75,6 +83,10 @@ def url(u):
     return u if u.lower().startswith("http") else "https://" + u
 
 
+def big_class(c):
+    return (c.PREDDEG == 3) & (c.D150_4 >= 30)  # on-time rate only where the class is big enough
+
+
 def table(c, **own):
     return {
         "cc": own["cc"], "id": num(c.UNITID), "name": c.INSTNM.tolist(), "city": c.CITY.tolist(), "st": c.STABBR.tolist(),
@@ -83,7 +95,8 @@ def table(c, **own):
     "pell": pct(c.PCTPELL), "ratio": num(c.STUFACR), "earn": num(c.MD_EARN_WNE_P10), "debt": num(c.GRAD_DEBT_MDN_SUPP),
     "lat": num(c.LATITUDE, 2), "lon": num(c.LONGITUDE, 2),
     "net": [list(t) for t in zip(*[num(c[f"NPT4{k}_PUB"].where(c.CONTROL == 1, c[f"NPT4{k}_PRIV"])) for k in ("", 1, 2, 3, 4, 5)])],
-    "tuition": num(c.TUITIONFEE_IN),
+    "tuition": num(c.TUITIONFEE_IN), "aid": [list(t) for t in zip(*[num(c[k]) for k in ("ANYAIDP", "AGRNT_P", "IGRNT_P", "IGRNT_A", "PGRNT_P", "LOAN_P")])],
+    "back": pct(c.RET_FT4.fillna(c.RET_FTL4)), "ontime": pct(c.C100_4.where(big_class(c))),
     "gap": num((c.TUITIONFEE_OUT - c.TUITIONFEE_IN).clip(lower=0).where(c.CONTROL == 1, 0)), "sticker": num(c.COSTT4_A),
     "test": num(c.ADMCON7), "hbcu": num(c.HBCU), "women": num(c.WOMENONLY), "men": num(c.MENONLY),
     "special": num(c.CCBASIC.between(24, 32).astype(int)), "watch": num(c.HCM2),
@@ -108,7 +121,25 @@ cols = {k: four[k] + two[k] for k in four}
 fit = c[(c.MAIN == 1) & (c.cohort >= 100)]
 stats = {"n": len(c) + len(t), "four": len(c), "two": len(t), "r2": round(float(r2), 2), "miss": round(float(np.abs(fit.vs).mean() * 100)),
          "hbcu": round(float(fit.vs[fit.HBCU == 1].mean() * 100))}
-out = {"stats": stats, "fields": list(FIELDS), "cols": list(cols), "rows": [list(r) for r in zip(*cols.values())]}
+
+# ---- bachelor's colleges that are left out, by state, with the reason, so nothing disappears quietly ----
+rest = d[(d.HIGHDEG >= 3) & d.PREDDEG.isin([1, 2, 3]) & d.UGDS.notna() & d.ST_FIPS.le(56) & ~d.UNITID.isin(c.UNITID) & ~d.UNITID.isin(t.UNITID)]
+
+
+def reason(r):
+    if r.CURROPER != 1: return "not marked as operating in the federal data"
+    if r.CONTROL == 3: return "for-profit"
+    if r.DISTANCEONLY == 1: return "fully online"
+    if r.UGDS < 100: return "fewer than 100 undergraduates"
+    if r.CCBASIC == 24: return "seminary or Bible college"
+    if r.UNITID in set(d.UNITID[keep]): return "no price or graduation rate reported"
+    return "mostly awards shorter credentials or graduate degrees"
+
+
+left = {}
+for r in rest.sort_values("INSTNM").itertuples():
+    left.setdefault(r.STABBR, []).append([r.INSTNM, r.CITY, reason(r)])
+out = {"left": left, "stats": stats, "fields": list(FIELDS), "cols": list(cols), "rows": [list(r) for r in zip(*cols.values())]}
 (ROOT / "data/colleges.json").write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False), "utf-8")
 
 if __name__ == "__main__":
