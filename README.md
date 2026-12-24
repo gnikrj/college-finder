@@ -21,6 +21,8 @@ because their reported average net prices vary too much to compare.
 Grant and loan shares come from the 2022-23 federal student financial aid survey (IPEDS) and cover first-time, full-time
 students.
 
+Pick a city to see straight-line miles, sort by closest, or look within 50, 150 or 300 miles, across state lines.
+
 A list can be emailed, copied or printed. Email opens a draft in the reader's own app; the page sends nothing.
 
 Nothing is hidden quietly, either. Bachelor's colleges that are left out are named by state, with the reason. Colleges that miss by one thing appear in a "close" list with the reason, and every
