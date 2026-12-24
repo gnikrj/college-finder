@@ -1,4 +1,4 @@
-// Use the finished page the way people do: by keyboard only, and on a phone. Run: node src/test_use.mjs [folder for screenshots]
+// Use the finished page the way people do: by keyboard only, and on a phone. Run: node src/test_use.mjs [folder for screenshots] [address of a published copy]
 import { spawn } from "node:child_process"; import { mkdtempSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os"; import { join, resolve } from "node:path"; import { pathToFileURL } from "node:url";
 const exe = "C:/Program Files/Google/Chrome/Application/chrome.exe", port = 9377, shots = process.argv[2];
 const ch = spawn(exe, ["--headless=new", "--disable-gpu", `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), "cf-"))}`, "about:blank"], { stdio: "ignore" });
@@ -17,7 +17,7 @@ const size = (w, h, m) => send("Emulation.setDeviceMetricsOverride", { width: w,
 const tabTo = async (t, max = 60) => { for (let i = 0; i < max; i++) { await key("Tab"); if ((await at()).includes(t)) return true; } return false; };
 try {
   await send("Runtime.enable"); await send("Page.enable"); await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }); await size(1280, 900, false);
-  const url = pathToFileURL(resolve(import.meta.dirname, "../index.html")).href; await send("Page.navigate", { url }); let ms = 0; const t0 = Date.now(); while (Date.now() - t0 < 6000 && !(await js("document.querySelectorAll('#list [data-open]').length").catch(() => 0))) await wait(50); ms = Date.now() - t0;
+  const url = process.argv[3] ?? pathToFileURL(resolve(import.meta.dirname, "../index.html")).href; await send("Page.navigate", { url }); let ms = 0; const t0 = Date.now(); while (Date.now() - t0 < 6000 && !(await js("document.querySelectorAll('#list [data-open]').length").catch(() => 0))) await wait(50); ms = Date.now() - t0;
   ok(`ready in ${ms} ms`, ms < 1500, ms);
   ok("reach the first question", await tabTo("st|")); await key("ArrowDown"); await wait(100); ok("arrow keys change the answer", (await js("st.value")) !== "OH", await js("st.value"));
   await js("st.value='NC';say.dispatchEvent(new Event('change'))");

@@ -1,5 +1,7 @@
 # College finder
 
+**Use it: https://jeffreyrking.com/work/college-finder/**
+
 Finish one sentence about what you need and see which US colleges fit. No rankings: a college's admission rate
 never moves it up or down unless you ask for that.
 
@@ -34,8 +36,9 @@ home-state college in the data shows up on one list or the other. A test checks 
 ## Build
 
 ```
-# download and unzip the Scorecard institution file into data/raw/ (link in src/build_data.py)
+# download the two federal files into data/raw/ (links and steps are at the top of src/build_data.py)
 python src/build_data.py    # data/colleges.json
-python src/build_page.py    # index.html (uses the styles from github.com/gnikrj/gnikrj.github.io, cloned as ../site)
-python src/test_page.py     # runs the page in headless Chrome and checks it against the raw file
+python src/build_page.py    # index.html and site.html (uses the styles from github.com/gnikrj/gnikrj.github.io, cloned as ../site)
+python src/test_page.py     # runs the page in headless Chrome and checks it against the raw files
+node src/test_use.mjs       # keyboard and phone checks
 ```
