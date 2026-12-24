@@ -11,17 +11,17 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = [
-    dict(kind="4", near="", st="OH", inc="3", bud="20000", fld="-1", siz="0", geo="n", set="0", pri="finish", half=False),
-    dict(kind="4", near="", st="TX", inc="1", bud="15000", fld="4", siz="3", geo="s", set="1", pri="cost", half=True),
-    dict(kind="4", near="", st="NC", inc="5", bud="20000", fld="-1", siz="0", geo="s", set="0", pri="finish", half=False),
-    dict(kind="4", near="", st="VT", inc="5", bud="40000", fld="0", siz="1", geo="a", set="3", pri="small", half=False),
-    dict(kind="4", near="", st="CA", inc="0", bud="0", fld="14", siz="0", geo="a", set="0", pri="pay", half=False),
-    dict(kind="4", near="", st="HI", inc="2", bud="10000", fld="22", siz="1", geo="s", set="4", pri="in", half=True),
-    dict(kind="4", near="", st="GA", inc="4", bud="30000", fld="7", siz="2", geo="n", set="2", pri="in", half=False),
-    dict(kind="4", near="Durham", st="NC", inc="5", bud="0", fld="-1", siz="0", geo="150", set="0", pri="near", half=False),
-    dict(kind="4", near="Durham", st="NC", inc="5", bud="30000", fld="4", siz="0", geo="a", set="0", pri="near", half=False),
-    dict(kind="2", near="Durham", st="NC", inc="5", bud="10000", fld="-1", siz="3", geo="a", set="2", pri="near", half=True),
-    dict(kind="2", near="", st="TX", inc="0", bud="0", fld="25", siz="0", geo="a", set="0", pri="finish", half=False),
+    dict(kind="4", near="", st="OH", bud="20000", fld="-1", siz="0", geo="n", set="0", pri="finish", half=False),
+    dict(kind="4", near="", st="TX", bud="15000", fld="4", siz="3", geo="s", set="1", pri="cost", half=True),
+    dict(kind="4", near="", st="NC", bud="20000", fld="-1", siz="0", geo="s", set="0", pri="finish", half=False),
+    dict(kind="4", near="", st="VT", bud="40000", fld="0", siz="1", geo="a", set="3", pri="small", half=False),
+    dict(kind="4", near="", st="CA", bud="0", fld="14", siz="0", geo="a", set="0", pri="pay", half=False),
+    dict(kind="4", near="", st="HI", bud="10000", fld="22", siz="1", geo="s", set="4", pri="in", half=True),
+    dict(kind="4", near="", st="GA", bud="30000", fld="7", siz="2", geo="n", set="2", pri="in", half=False),
+    dict(kind="4", near="Durham", st="NC", bud="0", fld="-1", siz="0", geo="150", set="0", pri="near", half=False),
+    dict(kind="4", near="Durham", st="NC", bud="30000", fld="4", siz="0", geo="a", set="0", pri="near", half=False),
+    dict(kind="2", near="Durham", st="NC", bud="10000", fld="-1", siz="3", geo="a", set="2", pri="near", half=True),
+    dict(kind="2", near="", st="TX", bud="0", fld="25", siz="0", geo="a", set="0", pri="finish", half=False),
 ]
 JS = """<script>window.onerror=(m)=>document.title='ERR '+m;(async()=>{const out=[];for(const c of %s){
 for(const k in c)if(k!=='half')document.getElementById(k).value=c[k];document.getElementById('half').checked=c.half;
@@ -37,11 +37,11 @@ set({kind:'2',st:'NC',near:'Durham',pri:'near',fld:'-1'});document.querySelector
 set({kind:'4',st:'TX',near:'Austin',geo:'300',siz:'3'});document.querySelector('#list [data-save]').click();const B=lists();$('pname').value='Two';P('save').click();const inj=document.querySelectorAll('#prof b').length;
 P('open','<b>Sam').click();const back=[JSON.stringify(lists())===JSON.stringify(A),$('n').textContent===nA,$('kind').value==='2',$('near').value==='Durham',$('pri').value==='near',B.length===2,inj===0];
 P('drop').click();const left=Object.keys(JSON.parse(localStorage.getItem('college-finder-profiles')));P('open','Two').click();back.push(left.join()==='Two',lists().length===2,$('st').value==='TX',$('near').value==='Austin',$('geo').value==='300');P('drop').click();back.push(localStorage.getItem('college-finder-profiles')===null);
-lists().forEach(i=>document.querySelector('#saved [data-save="'+i+'"]').click());set({kind:'4',st:'NC',near:'',inc:'5',geo:'s',siz:'0',pri:'finish'});
+lists().forEach(i=>document.querySelector('#saved [data-save="'+i+'"]').click());set({kind:'4',st:'NC',near:'',geo:'s',siz:'0',pri:'finish'});
 const body=()=>decodeURIComponent($('mail').href.split('&body=')[1]),names=()=>[...document.querySelectorAll('#saved thead th')].slice(1).map(e=>e.firstChild.textContent),mails=[];let k=0;
 while($('more')&&!$('more').hidden)$('more').click();for(const n of [2,6,14,45]){while(k<n)document.querySelectorAll('#list [data-save]')[k++].click();const b=body(),N=names(),miss=N.filter(x=>!b.includes('\\n'+x+',')).length,more=+((/and ([0-9]+) more/.exec(b)||[0,0])[1]);
 mails.push([n,$('mail').href.length,miss]);back.push(N.length===n,$('mail').href.length<=1800,miss===more,!/undefined|null|NaN/.test(b),$('mail').href.startsWith('mailto:?subject='));}
-const aid=CF.C.map(c=>[c.id,c.aid,c.back,c.ontime]);document.body.innerHTML='<pre id=o>'+JSON.stringify({out,back,aid,mails}).replace(/</g,'')+'</pre>'})()</script></body>"""
+set({kind:'4',st:'NC',near:'',geo:'s',siz:'0',bud:'0',pri:'finish'});while(!$('more').hidden)$('more').click();const row=i=>[...document.querySelector('#list [data-open="'+i+'"]').closest('li').querySelectorAll('.cf-f')].map(e=>e.querySelector('b').textContent+' '+e.querySelector('.lab').textContent),duke=row(198419),cols=[...document.querySelectorAll('#list .cf-cols span')].map(e=>e.textContent).filter(Boolean);const aid=CF.C.map(c=>[c.id,c.aid,c.back,c.ontime]);document.body.innerHTML='<pre id=o>'+JSON.stringify({out,back,aid,mails,duke,cols}).replace(/</g,'')+'</pre>'})()</script></body>"""
 chrome = next(p for p in (r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe") if Path(p).exists())
 tmp = Path(tempfile.mkdtemp())
 (tmp / "t.html").write_text((ROOT / "index.html").read_text("utf-8").replace("</body>", JS % json.dumps(CASES)), "utf-8")
@@ -51,6 +51,10 @@ res = json.loads(html.unescape(re.search(r'<pre id="o">(.*?)</pre>', dom, re.S)[
 got = res["out"]
 assert all(res["back"]), ("profiles or email", res["back"], res["mails"])
 print("ok profiles save, reopen and delete; email drafts [colleges, length, names cut]:", res["mails"])
+
+assert res["duke"] == ["$72,800 Tuition and fees", "56% Got financial aid", "96% Graduated", "6% Admitted"], res["duke"]
+assert [x.split(" ", 1)[1] for x in res["duke"]] == res["cols"], res["cols"]
+print("ok Duke reads", res["duke"])
 
 d = pd.read_csv(ROOT / "data/raw/Most-Recent-Cohorts-Institution.csv", low_memory=False, na_values=["PS", "NA", "NULL"]).set_index("UNITID")
 raw = d
@@ -89,10 +93,8 @@ def away_from(city, st):  # law of cosines, a different formula from the page's
 
 for c, g in zip(CASES, got):
     d = full[[kind[i] == (c["kind"] == "2") for i in full.index]]
-    pub, k = d.CONTROL == 1, "" if c["inc"] == "0" else c["inc"]
-    net = d[f"NPT4{k}_PUB"].where(pub, d[f"NPT4{k}_PRIV"]).fillna(d.NPT4_PUB.where(pub, d.NPT4_PRIV))
-    away = pub & (d.STABBR != c["st"])
-    net = net.round() + ((d.TUITIONFEE_OUT - d.TUITIONFEE_IN).clip(lower=0).fillna(0)).where(away, 0)
+    away = (d.CONTROL == 1) & (d.STABBR != c["st"])
+    net = d.TUITIONFEE_IN + ((d.TUITIONFEE_OUT - d.TUITIONFEE_IN).clip(lower=0).fillna(0)).where(away, 0)
     m = pd.Series(True, d.index)
     if c["kind"] == "2":
         net = d.TUITIONFEE_IN
@@ -107,6 +109,10 @@ for c, g in zip(CASES, got):
     m &= (~d.CCBASIC.between(24, 32) | (d.STABBR == c["st"])) if c["fld"] == "-1" else ((d[[f"PCIP{x:02d}" for x in CIP[int(c["fld"])]]].sum(axis=1) * 100).round() >= 1)
     want = set(d.index[m])
     assert set(g["ids"]) == want, (c, len(g["ids"]), len(want), list(set(g["ids"]) ^ want)[:5])
+    if c["pri"] == "finish" and c["kind"] == "4":  # highest rate first, then colleges with under 100 students measured
+        n = d.D150_4.where(d.D150_4 >= 30, d.D150_4_POOLED); rate = d.C150_4.where(d.D150_4 >= 30, d.C150_4_POOLED.where(d.D150_4_POOLED >= 30))
+        rank = [(1, rate[i]) if n[i] >= 100 and pd.notna(rate[i]) else (0, rate[i] if pd.notna(rate[i]) else -1) for i in g["ids"]]
+        assert all(a[0] > b[0] or (a[0] == b[0] and a[1] >= b[1] - .0101) for a, b in zip(rank, rank[1:])), "not sorted by graduation rate"
     if c["pri"] == "near": assert all(x <= y + 1.5 for x, y in zip(far[g["ids"]], far[g["ids"][1:]])), "not nearest first"
     assert int(g["n"].replace(",", "")) == len(want) and g["bad"] == 0, (g["n"], g["bad"])
     assert all(p is None and pd.isna(net[i]) or abs(p - net[i]) <= 1 for i, p in zip(g["ids"], g["price"]))

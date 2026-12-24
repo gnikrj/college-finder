@@ -7,20 +7,16 @@ never moves it up or down unless you ask for that.
 
 Data: US Department of Education, [College Scorecard](https://collegescorecard.ed.gov/data/), updated November 2, 2026.
 
-## The one idea worth explaining
+## How it works
 
-Raw graduation rates mostly reward colleges for who they admit. So each college is also compared with the rate you'd
-expect from its students (family income, test scores, age, part-time share, admission rate, size, public or private).
-The estimate explains about 70% of the differences between colleges and is typically off by 6 points. The gap has
-almost no link to how selective a college is (correlation 0.02, against -0.51 for the raw rate). It's a rough guide, not
-proof that the college is the cause. Branch campuses aren't compared, because students who finish at another campus can
-count as not finishing.
+The list shows four plain numbers: full tuition and fees before any aid, the share of freshmen who got financial aid, the
+share who graduated within six years, and the share of applicants admitted. Details add the full price with living costs,
+what families paid after aid by income, and pay after college. Rates from fewer than 100 students sort after the rest.
 
 Community colleges get their own yardstick: of everyone who started, part-time students included, the share who earned
-a credential within eight years and the share who had moved to another college. Prices for them are resident tuition,
-because their reported average net prices vary too much to compare.
+a credential within eight years and the share who had moved to another college. Tuition for them is the state resident price.
 
-Grant and loan shares come from the final 2022-23 federal student financial aid survey (IPEDS) and cover first-time, full-time
+Financial aid shares come from the final 2022-23 federal student financial aid survey (IPEDS) and cover first-time, full-time
 students.
 
 Pick a city to see straight-line miles, sort by closest, or look within 50, 150 or 300 miles, across state lines.
@@ -28,7 +24,7 @@ Pick a city to see straight-line miles, sort by closest, or look within 50, 150 
 A list can be emailed, copied or printed. Email opens a draft in the reader's own app; the page sends nothing.
 
 `src/test_page.py` checks the numbers against the raw files. `src/test_use.mjs` uses the page by keyboard and at phone
-widths. Community colleges with fewer than 200 students behind their rate are marked "from a small group."
+widths. Community colleges with fewer than 200 students behind their rate are marked "small group."
 
 Nothing is hidden quietly, either. Bachelor's colleges that are left out are named by state, with the reason. Colleges that miss by one thing appear in a "close" list with the reason, and every
 home-state college in the data shows up on one list or the other. A test checks that.

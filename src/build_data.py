@@ -10,7 +10,6 @@ https://nces.ed.gov/ipeds/tablefiles/zipfiles/IPEDS_2023-24_Final.zip
 import json
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,30 +46,7 @@ c["grad_pell"] = c.C150_4_PELL
 price = c.NPT4_PUB.where(c.CONTROL == 1, c.NPT4_PRIV)
 c = c[c.grad.notna() | price.notna()]  # keep small colleges with no reliable rate; the page says "not reported"
 
-# ---- expected graduation rate from who enrolls, not what the college does ----
-X = pd.DataFrame({
-    "pell": c.PCTPELL, "faminc": np.log(c.MD_FAMINC.clip(lower=5000)), "older": c.UG25ABV, "parttime": c.PPTUG_EF,
-    "admit": c.ADM_RATE.where(c.OPENADMP != 1, 1.0), "size": np.log(c.UGDS), "public": (c.CONTROL == 1).astype(float),
-    "sat": (c.SATVRMID + c.SATMTMID) / 100,
-})
-X["no_sat"] = X.sat.isna().astype(float)
-X["older"] = X.older.fillna(0)
-admit = X.admit.copy()
-has = c.grad.notna().to_numpy()  # only colleges with a rate shape the benchmark
-X = X.fillna(X[has].median())
-Z = ((X - X[has].mean()) / X[has].std()).to_numpy()
-Z = np.column_stack([np.ones(len(Z)), Z, Z[:, 0] ** 2, Z[:, 7] ** 2])
-y = c.grad.to_numpy()
-# Out-of-fold predictions, so a college never helps set its own benchmark.
-fold = np.random.default_rng(7).integers(0, 10, len(y))
-pred = np.empty(len(y))
-for k in range(10):
-    beta, *_ = np.linalg.lstsq(Z[has & (fold != k)], y[has & (fold != k)], rcond=None)
-    pred[fold == k] = Z[fold == k] @ beta
-c["expected"] = pred.clip(0, 1)
-c["vs"] = c.grad - c.expected
-r2 = 1 - ((y - pred)[has] ** 2).sum() / ((y - y[has].mean())[has] ** 2).sum()
-
+admit = c.ADM_RATE.where(c.OPENADMP != 1, 1.0)
 pub = c.CONTROL == 1
 net = lambda k: c[f"NPT4{k}_PUB"].where(pub, c[f"NPT4{k}_PRIV"])
 num = lambda s, n=0: [None if pd.isna(v) else (round(float(v), n) if n else int(round(float(v)))) for v in s]
@@ -92,7 +68,7 @@ def table(c, **own):
     return {
         "cc": own["cc"], "id": num(c.UNITID), "name": c.INSTNM.tolist(), "city": c.CITY.tolist(), "st": c.STABBR.tolist(),
     "pub": num((c.CONTROL == 1).astype(int)), "set": num(c.LOCALE // 10), "size": num(c.UGDS), "admit": own["admit"],
-    "open": num((c.OPENADMP == 1).astype(int)), "grad": own["grad"], "moved": own["moved"], "exp": own["exp"], "gradp": own["gradp"], "few": own["few"],
+    "open": num((c.OPENADMP == 1).astype(int)), "grad": own["grad"], "moved": own["moved"], "branch": own["branch"], "gradp": own["gradp"], "few": own["few"],
     "pell": pct(c.PCTPELL), "ratio": num(c.STUFACR), "earn": num(c.MD_EARN_WNE_P10), "debt": num(c.GRAD_DEBT_MDN_SUPP),
     "lat": num(c.LATITUDE, 2), "lon": num(c.LONGITUDE, 2),
     "net": [list(t) for t in zip(*[num(c[f"NPT4{k}_PUB"].where(c.CONTROL == 1, c[f"NPT4{k}_PRIV"])) for k in ("", 1, 2, 3, 4, 5)])],
@@ -107,7 +83,7 @@ def table(c, **own):
 
 
 four = table(c, cc=[0] * len(c), admit=pct(admit), grad=pct(c.grad), moved=[None] * len(c), gradp=pct(c.grad_pell),
-             exp=pct(c.expected.where((c.MAIN == 1) & has & (c.cohort >= 100))), few=num((c.cohort.fillna(0) < 100).astype(int)))
+             branch=num((c.MAIN == 0).astype(int)), few=num((c.cohort.fillna(0) < 100).astype(int)))
 
 # ---- community colleges and other two-year colleges ----
 # Their yardstick: of everyone who started, part-time students included, the share who earned a credential within
@@ -118,11 +94,9 @@ two_year = d.PREDDEG.isin([1, 2, 3]) & ~d.UNITID.isin(c.UNITID) & (
 t = d[two_year & (d.UGDS >= 100) & (d.CURROPER == 1) & d.ST_FIPS.le(56) & (d.DISTANCEONLY != 1)].copy()
 none = [None] * len(t)
 started = t[[f"OMACHT8_{g}" for g in ("FTFT", "PTFT", "FTNFT", "PTNFT")]].sum(axis=1)  # students behind the eight-year rate
-two = table(t, cc=[1] * len(t), admit=none, grad=pct(t.OMAWDP8_ALL), moved=pct(t.OMENRAP_ALL), exp=none, gradp=none, few=num((started < 200).astype(int)))
+two = table(t, cc=[1] * len(t), admit=none, grad=pct(t.OMAWDP8_ALL), moved=pct(t.OMENRAP_ALL), branch=[0] * len(t), gradp=none, few=num((started < 200).astype(int)))
 cols = {k: four[k] + two[k] for k in four}
-fit = c[(c.MAIN == 1) & (c.cohort >= 100)]
-stats = {"n": len(c) + len(t), "four": len(c), "two": len(t), "r2": round(float(r2), 2), "miss": round(float(np.abs(fit.vs).mean() * 100)),
-         "hbcu": round(float(fit.vs[fit.HBCU == 1].mean() * 100))}
+stats = {"n": len(c) + len(t), "four": len(c), "two": len(t)}
 
 # ---- bachelor's colleges that are left out, by state, with the reason, so nothing disappears quietly ----
 rest = d[(d.HIGHDEG >= 3) & d.PREDDEG.isin([1, 2, 3]) & d.UGDS.notna() & d.ST_FIPS.le(56) & ~d.UNITID.isin(c.UNITID) & ~d.UNITID.isin(t.UNITID)]
@@ -145,14 +119,4 @@ out = {"left": left, "stats": stats, "fields": list(FIELDS), "cols": list(cols),
 (ROOT / "data/colleges.json").write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False), "utf-8")
 
 if __name__ == "__main__":
-    print(f"{len(c)} four-year and {len(t)} two-year colleges of {int(four_year.sum())} four-year; benchmark R2 {r2:.2f}, typical miss {np.abs(c.vs).mean()*100:.1f} pts")
-    print("price known", f"{net('').notna().mean():.0%}", "| file KB", (ROOT / "data/colleges.json").stat().st_size // 1024)
-    print("raw grad vs admit rate corr", round(c.grad.corr(c.ADM_RATE), 2), "| vs-similar corr", round(c.vs.corr(c.ADM_RATE), 2),
-          "| with pell", round(c.grad.corr(c.PCTPELL), 2), round(c.vs.corr(c.PCTPELL), 2))
-    s = c[c.UGDS >= 1000].sort_values("vs")
-    show = ["INSTNM", "STABBR", "UGDS", "grad", "expected", "vs"]
-    print(s[show].tail(22).round(2).to_string(index=False)); print(s[show].head(12).round(2).to_string(index=False))
-    for a, b in [("public", pub), ("private", ~pub), ("hbcu", c.HBCU == 1), ("<1000", c.UGDS < 1000), (">15000", c.UGDS > 15000), ("special", c.CCBASIC.between(24, 32))]:
-        print(a, int(b.sum()), round(c.vs[b].mean() * 100, 1))
-    print("net price below zero or missing sticker:", int((net("") <= 0).sum()), int(c.COSTT4_A.isna().sum()))
-    print("no tuition gap though public:", int((pub & (c.TUITIONFEE_OUT == c.TUITIONFEE_IN)).sum()))
+    print(f"{len(c)} four-year and {len(t)} two-year colleges; tuition known for {c.TUITIONFEE_IN.notna().mean():.0%} and {t.TUITIONFEE_IN.notna().mean():.0%}")

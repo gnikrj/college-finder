@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Find a college that fits | Jeff King</title>
-<meta name="description" content="A college finder with no rankings. Say what you need in one sentence and see which of {{n}} colleges fit, what families like yours pay, and how often students finish.">
+<meta name="description" content="A college finder with no rankings. Say what you need in one sentence and see which of {{n}} colleges fit, with tuition, financial aid and graduation rates.">
 <style>
 {{css}}
 .cf p { margin: 0 0 var(--space-3); }
@@ -30,7 +30,7 @@
 .cf-note { font-size: 14px; line-height: 1.5; color: var(--weimaraner); max-width: 72ch; }
 .cf-list { list-style: none; margin: 0; padding: 0; }
 .cf-c { border-bottom: 1px solid var(--hairline); padding: var(--space-4) 0; }
-.cf-h { display: grid; grid-template-columns: minmax(0, 1fr) 100px 100px 92px 78px 186px; gap: var(--space-3); align-items: center; }
+.cf-h { display: grid; grid-template-columns: minmax(0, 1fr) 100px 92px 92px 86px 186px; gap: var(--space-3); align-items: center; }
 .cf-h h3 { font: 600 18px/1.3 var(--font-sans); margin: 0; }
 .cf-h .where { font-size: 14px; color: var(--weimaraner); }
 .cf-f b { display: block; font: 500 21px/1.2 var(--font-sans); font-variant-numeric: tabular-nums; } .cf-f span { font-size: 13px; line-height: 1.3; color: var(--weimaraner); display: block; }
@@ -39,10 +39,6 @@
 .cf-d h4 { font: 600 16px/1.35 var(--font-sans); margin: 0 0 var(--space-3); } .cf-d p, .cf-d li { font-size: 15px; line-height: 1.5; } .cf-d ul { margin: 0; padding-left: 18px; }
 .cf-pb { display: grid; grid-template-columns: 9.2em 1fr; gap: 5px 10px; font-size: 14px; align-items: center; color: var(--weimaraner); }
 .cf-pb i { display: inline-block; height: 14px; background: #b9b1a3; vertical-align: -2px; margin-right: 7px; border-radius: 0 3px 3px 0; } .cf-pb .me { color: var(--ink); font-weight: 600; } .cf-pb .me i { background: var(--ink); }
-.cf-strip { position: relative; height: 66px; margin: 0 6px var(--space-2); font-size: 13px; }
-.cf-strip .ax { position: absolute; left: 0; right: 0; top: 32px; height: 2px; background: var(--hairline); }
-.cf-strip .pt { position: absolute; top: 26px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--ink); } .cf-strip .tk { position: absolute; top: 22px; width: 2px; height: 22px; background: var(--weimaraner); }
-.cf-strip span { position: absolute; white-space: nowrap; } .cf-strip .a { top: 0; font-weight: 600; } .cf-strip .b { top: 46px; color: var(--weimaraner); }
 .cf-cmp { overflow-x: auto; } .cf-cmp table { border-collapse: collapse; font-size: 15px; min-width: 100%; } .cf-cmp th, .cf-cmp td { text-align: left; vertical-align: top; padding: 9px 18px 9px 0; border-bottom: 1px solid var(--hairline); min-width: 130px; } .cf-cmp thead th { font-weight: 600; }
 .cf-sec { margin-top: var(--space-16); } .cf-sec li { margin-bottom: var(--space-2); max-width: 72ch; }
 .cf-why { font-size: 14px; font-weight: 600; margin-top: 2px; }
@@ -54,6 +50,9 @@
 .cf-send { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .cf-say select { min-height: 36px; } .cf #sent { margin-top: 12px; }
 html { scroll-padding-bottom: 72px; }
+.cf-cols { display: grid; grid-template-columns: minmax(0, 1fr) 100px 92px 92px 86px 186px; gap: var(--space-3); align-items: end; position: sticky; top: 0; z-index: 2; background: var(--paper); padding: 10px 0; border-bottom: 1px solid var(--weimaraner); font-size: 14px; line-height: 1.25; font-weight: 600; }
+@media (min-width: 821px) { #list .lab, #close .lab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } html { scroll-padding-top: 64px; } }
+@media (max-width: 820px) { .cf-cols { display: none; } }
 .cf-look { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 16px; margin-top: var(--space-6); } .cf-look input { font: 16px var(--font-sans); padding: 9px 12px; border: 1px solid var(--weimaraner); border-radius: 0; background: #fff; color: #141a2a; width: min(100%, 340px); }
 .cf-sec li.cf-c { max-width: none; margin: 0; }
 .cf-empty { padding: var(--space-8) 0; font-size: 18px; }
@@ -76,7 +75,7 @@ html { scroll-padding-bottom: 72px; }
     <p class="lead">There are no rankings here. Finish the sentence, and see which of {{n}} colleges match.</p>
   </div>
   <form class="cf-say" id="say" aria-label="What you're looking for" onsubmit="return false">
-    I live in <select id="st" aria-label="Home state"></select>, close to <select id="near" aria-label="City near home"></select>.<span data-k="4"> My family earns <select id="inc" aria-label="Family income"></select>, and we could pay about <select id="bud" aria-label="Most we could pay a year"></select>.</span> I want to study <select id="fld" aria-label="Field of study"></select> at a <span data-k="4"><select id="siz" aria-label="College size"></select> </span><select id="kind" aria-label="Kind of college"></select><span data-k="4"> <select id="geo" aria-label="How far from home"></select>, <select id="set" aria-label="Setting"></select></span>. What matters most to me is <select id="pri" aria-label="What matters most"></select>.
+    I live in <select id="st" aria-label="Home state"></select>, close to <select id="near" aria-label="City near home"></select>.<span data-k="4"> We could pay <select id="bud" aria-label="Most we could pay in tuition a year"></select> in tuition.</span> I want to study <select id="fld" aria-label="Field of study"></select> at a <span data-k="4"><select id="siz" aria-label="College size"></select> </span><select id="kind" aria-label="Kind of college"></select><span data-k="4"> <select id="geo" aria-label="How far from home"></select>, <select id="set" aria-label="Setting"></select></span>. What matters most to me is <select id="pri" aria-label="What matters most"></select>.
   </form>
   <div class="cf-prof" id="prof"></div>
   <section class="cf-top" aria-label="How many fit">
@@ -108,13 +107,11 @@ html { scroll-padding-bottom: 72px; }
   <section class="cf-sec">
     <h2>What the numbers mean</h2>
     <ul>
-      <li><strong>Price</strong> at a four-year college is what students who got federal aid paid on average for one year, after grants and scholarships, in your family's income range. It includes housing, food and books, and it isn't an offer. At small colleges it can jump around, because few families are in each range. At a public college in another state, I add the extra out-of-state tuition, so that number is an estimate.</li>
+      <li><strong>Tuition and fees</strong> are the full price for one year, before any aid. Housing, food and books are extra. At a public college in another state, you see the out-of-state price. Open a college's details for its full price and what families paid after aid.</li>
       <li><strong>Graduated</strong> is the usual graduation rate: the share of first-time, full-time students who earned their degree there within six years. It leaves out students who transferred in.</li>
-      <li><strong>Got grants</strong> is the share of first-time, full-time students who got a grant or scholarship from the government or the college in 2022–23. That's money you don't pay back. Outside scholarships and loans aren't counted. Grants "from the college itself" are the best sign of what a family that earns too much for a Pell Grant might get.</li>
-      <li><strong>Similar colleges</strong> is the graduation rate you'd expect from who enrolls: family income, test scores, age, part-time students, admission rate, size, and public or private. A college well above it is doing better than its student body alone would predict. It's a rough guide, usually off by about {{miss}} points, so I only point out gaps of 8 or more. I skip it for branch campuses and for colleges with fewer than 100 students to measure. It doesn't show that the college is the cause.</li>
-      <li>Historically Black colleges average {{hbcu}} points below this estimate. The federal data doesn't measure family wealth, which may be part of the reason, so read their comparison with extra care.</li>
+      <li><strong>Got financial aid</strong> is the share of first-time, full-time students who got any financial aid in 2022–23, including grants, scholarships and loans. Loans have to be paid back. Details show grants and loans separately.</li>
       <li><strong>Community colleges</strong> get a different measure, because many students transfer before they finish. It follows everyone who started, part-time students too, for eight years. "Earned a credential" means a degree or certificate from that college, so places that award many short certificates look higher. "Moved on" means they hadn't earned one there but had enrolled somewhere else. The data doesn't say whether they finished there.</li>
-      <li><strong>Community college prices</strong> are a year of full-time tuition and fees for a resident. The average prices reported for these colleges vary too much to compare. Grants may cover some or all of it.</li>
+      <li><strong>Community college prices</strong> are tuition and fees for a state resident. Local residents may pay less, and grants may cover some or all of it.</li>
       <li><strong>Miles</strong> are in a straight line from the city you pick, so the drive is longer.</li>
       <li><strong>Pay</strong> is the median ten years after starting, for students who got federal aid and are working. It depends heavily on what people study.</li>
       <li><strong>Admits</strong> is the share of applicants who got in. It never moves a college up or down unless you choose "getting in."</li>
@@ -123,7 +120,7 @@ html { scroll-padding-bottom: 72px; }
     <ul>
       <li>For-profit colleges, fully online colleges, most seminaries and Bible colleges, technical centers that don't mainly award degrees, colleges with fewer than 100 undergraduates, and a few that report no price or graduation rate. The bachelor's colleges left out in your state are named under the list.</li>
       <li>Most of what makes a place feel right. No dataset can tell you that. Visit, or talk to someone who goes there.</li>
-      <li>Your answers. Nothing you enter is sent anywhere. If you save a profile, it's kept only in this browser on this device, and you can delete it any time. If you email your list, your own email app sends it, and it includes the prices shown for your income range.</li>
+      <li>Your answers. Nothing you enter is sent anywhere. If you save a profile, it's kept only in this browser on this device, and you can delete it any time. If you email your list, your own email app sends it.</li>
     </ul>
     <p class="cf-note" style="margin:24px 0 64px">Data: US Department of Education, <a href="https://collegescorecard.ed.gov/data/">College Scorecard</a>, updated November 2, 2026, and the 2022–23 <a href="https://nces.ed.gov/ipeds/">student financial aid survey</a> for grants and loans. Some figures lag by a year or more. Always check with the college. The code is <a href="https://github.com/gnikrj/college-finder">on GitHub</a>.</p>
   </section>
@@ -133,17 +130,15 @@ html { scroll-padding-bottom: 72px; }
 const DATA = {{data}};
 (function () {
   "use strict";
-  const GAP = 8; // smaller gaps than this are within the benchmark's normal error
   const $ = (id) => document.getElementById(id), F = DATA.fields;
   const C = DATA.rows.map((r) => Object.fromEntries(DATA.cols.map((k, i) => [k, r[i]])));
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const usd = (v) => "$" + Math.round(v).toLocaleString("en-US"), near = (v) => usd(Math.round(v / 100) * 100);
   const ST = {AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",DC:"Washington, DC",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"};
   const NB = {AL:"FL GA MS TN",AK:"",AZ:"CA CO NM NV UT",AR:"LA MO MS OK TN TX",CA:"AZ NV OR",CO:"AZ KS NE NM OK UT WY",CT:"MA NY RI",DE:"MD NJ PA",DC:"MD VA",FL:"AL GA",GA:"AL FL NC SC TN",HI:"",ID:"MT NV OR UT WA WY",IL:"IA IN KY MO WI",IN:"IL KY MI OH",IA:"IL MN MO NE SD WI",KS:"CO MO NE OK",KY:"IL IN MO OH TN VA WV",LA:"AR MS TX",ME:"NH",MD:"DC DE PA VA WV",MA:"CT NH NY RI VT",MI:"IN OH WI",MN:"IA ND SD WI",MS:"AL AR LA TN",MO:"AR IA IL KS KY NE OK TN",MT:"ID ND SD WY",NE:"CO IA KS MO SD WY",NV:"AZ CA ID OR UT",NH:"MA ME VT",NJ:"DE NY PA",NM:"AZ CO OK TX UT",NY:"CT MA NJ PA VT",NC:"GA SC TN VA",ND:"MN MT SD",OH:"IN KY MI PA WV",OK:"AR CO KS MO NM TX",OR:"CA ID NV WA",PA:"DE MD NJ NY OH WV",RI:"CT MA",SC:"GA NC",SD:"IA MN MT ND NE WY",TN:"AL AR GA KY MO MS NC VA",TX:"AR LA NM OK",UT:"AZ CO ID NM NV WY",VT:"MA NH NY",VA:"DC KY MD NC TN WV",WA:"ID OR",WV:"KY MD OH PA VA",WI:"IA IL MI MN",WY:"CO ID MT NE SD UT"};
-  const INC = [["0", "an amount I'd rather not say"], ["1", "$30,000 or less"], ["2", "$30,001 to $48,000"], ["3", "$48,001 to $75,000"], ["4", "$75,001 to $110,000"], ["5", "more than $110,000"]];
   const OPT = {
-    st: Object.entries(ST), inc: INC,
-    bud: [["10000", "$10,000 a year"], ["15000", "$15,000 a year"], ["20000", "$20,000 a year"], ["25000", "$25,000 a year"], ["30000", "$30,000 a year"], ["40000", "$40,000 a year"], ["55000", "$55,000 a year"], ["0", "any price"]],
+    st: Object.entries(ST),
+    bud: [["0", "any price"]].concat([5, 10, 15, 20, 30, 40, 50, 60].map((k) => [String(k * 1000), `up to $${k},000 a year`])),
     fld: [["-1", "something, not sure what yet"]].concat(F.map((f, i) => [String(i), f.toLowerCase()])),
     kind: [["4", "four-year college"], ["2", "community college"]], near: [["", "nowhere in particular"]],
     siz: [["0", "any-size"], ["1", "small (under 3,000)"], ["2", "medium (3,000 to 10,000)"], ["3", "large (over 10,000)"]],
@@ -152,7 +147,7 @@ const DATA = {{data}};
     pri: [["finish", "graduating"], ["cost", "a low price"], ["small", "having fewer students per professor"], ["near", "staying close to home"], ["pay", "pay after college"], ["in", "getting in"]],
   };
   const PRI = { 4: OPT.pri, 2: [["finish", "finishing or moving on"], ["near", "staying close to home"], ["cost", "a low price"], ["small", "having fewer students per professor"], ["pay", "pay after college"]] };
-  const START = { kind: "4", near: "", st: "OH", inc: "3", bud: "0", fld: "-1", siz: "0", geo: "n", set: "0", pri: "finish" };
+  const START = { kind: "4", near: "", st: "OH", bud: "0", fld: "-1", siz: "0", geo: "n", set: "0", pri: "finish" };
   for (const k in OPT) { $(k).innerHTML = OPT[k].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join(""); $(k).value = START[k]; }
 
   let q, shown = 10, cshown = 10, open = null; const saved = [];
@@ -172,12 +167,10 @@ const DATA = {{data}};
   }
   function miles(c) { if (!spot) return null; const r = Math.PI / 180, a = Math.sin((c.lat - spot[1]) * r / 2) ** 2 + Math.cos(c.lat * r) * Math.cos(spot[1] * r) * Math.sin((c.lon - spot[2]) * r / 2) ** 2; return 7918 * Math.asin(Math.sqrt(a)); }
   const away = (c) => { const n = Math.round(miles(c)); return n < 1 ? "less than a mile away" : `about ${n.toLocaleString("en-US")} ${n === 1 ? "mile" : "miles"} away`; };
+  // Full tuition and fees for a year, before any aid. Public colleges charge more to students from other states.
   function price(c) {
-    if (c.cc) return { v: c.tuition, tuition: true };
-    const i = Number(q.inc), own = c.net[i], base = own != null ? own : c.net[0];
-    if (base == null) return { v: null };
-    const extra = !home(c) && c.pub ? c.gap || 0 : 0;
-    return { v: base + extra, extra, avg: i > 0 && own == null };
+    const extra = !home(c) && c.pub && !c.cc ? c.gap || 0 : 0;
+    return { v: c.tuition == null ? null : c.tuition + extra, extra };
   }
   const TEST = {
     kind: (c) => (q.kind === "2") === (c.cc === 1),
@@ -192,27 +185,21 @@ const DATA = {{data}};
   const active = (k) => k !== "kind" && (q.kind === "2" ? k === "fld" && q.fld !== "-1" : k === "geo" ? q.geo !== "a" : k === "fld" ? q.fld !== "-1" : k === "half" ? q.half : q[k] !== "0");
 
   // rank 0 to 1 among all colleges, higher is better
-  function ranks(get, up) { const v = C.map(get), s = v.filter((x) => x != null).sort((a, b) => a - b); return v.map((x) => { if (x == null) return null; let lo = 0, hi = s.length; while (lo < hi) { const m = (lo + hi) >> 1; if (s[m] < x) lo = m + 1; else hi = m; } const p = lo / s.length; return up ? p : 1 - p; }); }
-  const rg = ranks((c) => (c.cc ? null : c.grad), true), rv = ranks((c) => (c.exp == null ? null : c.grad - c.exp), true);
-  C.forEach((c, i) => { c.finish = c.cc ? (c.grad == null ? -1 : (c.grad + (c.moved || 0)) / 100) : rg[i] == null ? -1 : rv[i] == null ? rg[i] / 2 + .25 : (rg[i] + rv[i]) / 2; });
+  // Rates from fewer than 100 students come after the rest, because one good year can put them on top.
+  C.forEach((c) => { c.finish = c.grad == null ? -1 : c.cc ? (c.grad + (c.moved || 0)) / 100 : c.few ? c.grad / 1000 : 1 + c.grad / 100; });
   const KEY = { near: (c) => miles(c) ?? 1e9, finish: (c) => -c.finish, cost: (c) => price(c).v ?? 1e9, small: (c) => c.ratio ?? 99, pay: (c) => -(c.earn ?? 0), in: (c) => -(c.admit ?? -1) };
   const HOW = {
-    finish: "Sorted by graduation rate: half on the rate itself, half on how it compares with colleges that enroll similar students.",
-    near: "Sorted by distance in a straight line, nearest first.", cost: "Sorted by price for a family like yours, lowest first.", small: "Sorted by students per professor, fewest first. That isn't the same as class size, so ask.",
+    finish: "Sorted by graduation rate, highest first. Colleges with fewer than 100 students measured come after the rest.",
+    near: "Sorted by distance in a straight line, nearest first.", cost: "Sorted by tuition, lowest first.", small: "Sorted by students per professor, fewest first. That isn't the same as class size, so ask.",
     pay: "Sorted by typical pay ten years after starting, highest first. This mostly reflects what students study there.", in: "Sorted by the share of applicants admitted, highest first.",
   };
 
   const SIZE = (n) => n.toLocaleString("en-US") + " undergraduates", SET = ["", "city", "suburb", "town", "country"];
-  function versus(c) {
-    if (c.cc) return "";
-    if (c.grad == null) return ""; if (c.exp == null) return c.few ? "from a small group" : "branch campus";
-    const d = c.grad - c.exp; return Math.abs(d) < GAP ? "about as expected" : `${Math.abs(d)} points ${d > 0 ? "above" : "below"} similar`;
-  }
   // Who gets help paying: first-time, full-time students, 2022-23
   function help(c) {
-    const [any, grant, own, amt, pell, loan] = c.aid; if (grant == null) return "<h4>Who gets help paying</h4><p>Not reported.</p>";
+    const [any, grant, own, amt, pell, loan] = c.aid; if (grant == null) return "<h4>Who gets financial aid</h4><p>Not reported.</p>";
     const row = (l, v, me, x) => `<span class="${me ? "me" : ""}">${l}</span><span class="${me ? "me" : ""}">${v == null ? "not reported" : `<i style="width:${v * .5}%"></i>${v}%${x || ""}`}</span>`;
-    return `<h4>Freshmen who get help paying</h4><div class="cf-pb">${row("Any grant", grant, true)}${row("From the college", own, true, own && amt ? `, avg ${near(amt)}` : "")}${row("Pell Grant", pell)}${row("Student loans", loan)}</div><p class="cf-note" style="margin-top:10px">Full-time freshmen, 2022–23. Grants and scholarships don't have to be paid back.</p>`;
+    return `<h4>Who gets financial aid</h4><div class="cf-pb">${row("Any financial aid", any, true)}${row("Any grant", grant)}${row("Grant from the college", own, false, own && amt ? `, avg ${near(amt)}` : "")}${row("Pell Grant", pell)}${row("Student loans", loan)}</div><p class="cf-note" style="margin-top:10px">Full-time freshmen, 2022–23. Financial aid includes loans, which have to be paid back. Grants and scholarships don't.</p>`;
   }
   const tuit = (c) => c.tuition == null ? "" : c.pub && c.gap ? `${near(c.tuition)} in state, ${near(c.tuition + c.gap)} out of state` : near(c.tuition);
   function detail2(c) {
@@ -230,24 +217,22 @@ const DATA = {{data}};
   }
   function detail(c) {
     if (c.cc) return detail2(c);
-    const i = Number(q.inc), p = price(c), nets = [1, 2, 3, 4, 5].map((k) => c.net[k] == null ? null : c.net[k] + p.extra), mx = Math.max(...nets.filter((x) => x != null), 1);
+    const p = price(c), nets = [1, 2, 3, 4, 5].map((k) => c.net[k] == null ? null : c.net[k] + p.extra), mx = Math.max(...nets.filter((x) => x != null), 1), full = c.sticker ? c.sticker + p.extra : null;
     const LAB = ["", "$30,000 or less", "$30,001–48,000", "$48,001–75,000", "$75,001–110,000", "Over $110,000"];
-    const bars = nets.map((v, k) => `<span class="${k + 1 === i ? "me" : ""}">${LAB[k + 1]}</span><span class="${k + 1 === i ? "me" : ""}">${v == null ? "not reported" : `<i style="width:${v / mx * 62}%"></i>${near(v)}`}</span>`).join("");
-    const pin = (v) => v > 75 ? `right:${100 - v}%` : v < 25 ? `left:${v}%` : `left:${v}%;transform:translateX(-50%)`;
-    const strip = c.grad == null ? "" : `<div class="cf-strip"><div class="ax"></div>${c.exp == null ? "" : `<div class="tk" style="left:${c.exp}%"></div><span class="b" style="${pin(c.exp)}">Similar colleges ${c.exp}%</span>`}<div class="pt" style="left:${c.grad}%"></div><span class="a" style="${pin(c.grad)}">Here ${c.grad}%</span></div>`;
-    const fin = c.grad == null ? "Too few students to report a reliable rate. Ask the college for theirs." : c.exp == null && c.few ? `${c.grad}% graduated within six years, but that comes from fewer than 100 students, so it can swing a lot from year to year. I don't compare it.` : c.exp == null ? "This is a branch campus. Students who move to another campus to finish may be counted as not finishing here, so I don't compare it." : `${c.grad}% of full-time students who start here graduate within six years, ${versus(c) === "about as expected" ? "about what you'd expect" : versus(c) + " colleges"}.`;
+    const bars = nets.map((v, k) => `<span>${LAB[k + 1]}</span><span>${v == null ? "not reported" : `<i style="width:${v / mx * 62}%"></i>${near(v)}`}</span>`).join("");
+    const fin = c.grad == null ? "Too few students to report a reliable rate. Ask the college for theirs." : `${c.grad}% of full-time students who start here graduate within six years.${c.few ? " That comes from fewer than 100 students, so it can swing a lot from year to year." : ""}${c.branch ? " This is a branch campus, and students who move to another campus to finish may not be counted." : ""}`;
     const top = c.f.map((v, k) => [v, F[k]]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 4).map((x) => `${x[1]} (${x[0]}%)`).join(", ");
     const ask = [];
     if (p.extra) ask.push("What do students from my state actually pay after scholarships? Do you have a tuition deal with my state?");
-    if (c.exp != null && c.grad - c.exp <= -GAP) ask.push("Fewer students graduate here than at similar colleges. What are you doing about it?");
     if (c.gradp != null && c.grad != null && c.grad - c.gradp >= 8) ask.push(`Students with Pell Grants graduate less often here (${c.gradp}%, against ${c.grad}% overall). What support do they get?`);
     if (c.ratio >= 18) ask.push("How big are first-year classes in my field, and who teaches them?");
     if (q.fld >= 0) ask.push(`What share of students who start in ${F[q.fld].toLowerCase()} finish in it?`);
     ask.push("Will my grants and scholarships stay the same all four years?");
     if (ask.length < 3) ask.push("Can I sit in on a class and talk with students without a tour guide?");
     const link = (u, l) => u && /^https?:\/\//i.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${l}</a>` : "";
-    return `<div class="cf-d"><div><h4>What families pay for a year, by income</h4><div class="cf-pb">${bars}</div><p class="cf-note" style="margin-top:10px">${c.sticker ? `The listed price is about ${near(c.sticker + p.extra)}. ` : ""}${tuit(c) ? `Tuition and fees alone: ${tuit(c)}. ` : ""}${p.extra ? `The prices here include about ${near(p.extra)} extra for out-of-state tuition. ` : ""}${p.avg ? "Your income range isn't reported here, so the list shows the average for all incomes. " : ""}${link(c.calc, "Get your own estimate from the college")}</p></div>
-      <div><h4>How many graduate</h4>${strip}<p>${fin}</p><p>${[c.ontime != null ? `${c.ontime}% graduate on time, in four years` : "", c.back != null ? `${c.back}% of freshmen come back for a second year` : ""].filter(Boolean).join(", and ")}${c.ontime != null || c.back != null ? "." : ""}</p></div>
+    return `<div class="cf-d"><div><h4>What it costs</h4><p>${tuit(c) ? `Tuition and fees are ${tuit(c)} a year.` : "Tuition isn't reported."}${full ? ` With housing, food and books, the full price is about <strong>${near(full)}</strong>${p.extra ? " from out of state" : ""}.` : ""}</p><p>${link(c.calc, "Get your own estimate from the college")}</p></div>
+      <div><h4>What families paid after aid, by income</h4><div class="cf-pb">${bars}</div><p class="cf-note" style="margin-top:10px">Average for students who got federal aid, including housing, food and books. The top range has no limit, so families earning well over $110,000 often pay close to the full price.${p.extra ? ` These include about ${near(p.extra)} extra for out-of-state tuition.` : ""}</p></div>
+      <div><h4>How many graduate</h4><p>${fin}</p><p>${[c.ontime != null ? `${c.ontime}% graduate on time, in four years` : "", c.back != null ? `${c.back}% of freshmen come back for a second year` : ""].filter(Boolean).join(", and ")}${c.ontime != null || c.back != null ? "." : ""}</p></div>
       <div>${help(c)}</div>
       <div><h4>After, and what people study</h4><p>${c.earn ? `Typical pay ten years after starting is ${near(c.earn)}. ` : ""}${c.debt ? `Typical federal debt at graduation is ${near(c.debt)}.` : ""}</p><p>Most common degrees: ${top || "not reported"}.</p>${c.watch ? "<p><strong>The federal government has this college under extra financial oversight.</strong> Ask why.</p>" : ""}<p>${link(c.web, "College website")}</p></div>
       <div><h4>What I'd ask them</h4><ul>${ask.slice(0, 4).map((a) => `<li>${a}</li>`).join("")}</ul></div></div>`;
@@ -257,17 +242,21 @@ const DATA = {{data}};
     const p = price(c), W = {
       kind: () => c.cc ? "a community college" : "a four-year college",
       geo: () => q.geo > 0 ? away(c) : `in ${ST[c.st]}`, fld: () => q.fld < 0 ? "a specialized college, so pick a field to include it" : `no degrees reported in ${F[q.fld].toLowerCase()}`,
-      bud: () => p.v == null ? "price not reported" : `${near(p.v - Number(q.bud))} a year over what you said`, siz: () => `${SIZE(c.size)}`, set: () => KIND[c.set], half: () => c.admit == null ? "admission rate not reported" : `admits ${c.admit}%`,
+      bud: () => p.v == null ? "price not reported" : `${near(p.v - Number(q.bud))} a year more in tuition than you said`, siz: () => `${SIZE(c.size)}`, set: () => KIND[c.set], half: () => c.admit == null ? "admission rate not reported" : `admits ${c.admit}%`,
     };
     return Object.keys(TEST).filter((k) => !TEST[k](c)).map((k) => W[k]());
   }
+  // One set of columns for the heading row, the cards and the phone labels: [label, value, short note]
+  function labels(c) {
+    const p = price(c), pc = (v) => v == null ? "–" : v + "%";
+    const third = q.pri === "small" ? ["Students per professor", c.ratio ?? "–"] : q.pri === "pay" ? ["Typical pay", c.earn ? "$" + Math.round(c.earn / 1000) + "k" : "–"] : c.cc ? ["Moved on", pc(c.moved)] : ["Admitted", pc(c.admit)];
+    return [["Tuition and fees", p.v == null ? "–" : near(p.v), p.extra ? "out of state" : ""], ["Got financial aid", pc(c.aid[0])], [c.cc ? "Earned a credential" : "Graduated", pc(c.grad), c.few && c.grad != null ? "small group" : ""], third];
+  }
+  const heads = (L) => L.length ? `<li class="cf-cols" aria-hidden="true"><span></span>${labels(L[0]).map(([l]) => `<span>${l}</span>`).join("")}<span></span></li>` : "";
   function card(c, note) {
-    const p = price(c), tags = [c.hbcu ? "historically Black college" : "", c.women ? "women's college" : "", c.men ? "men's college" : "", c.special && !c.cc ? "specialized college" : ""].filter(Boolean);
+    const tags = [c.hbcu ? "historically Black college" : "", c.women ? "women's college" : "", c.men ? "men's college" : "", c.special && !c.cc ? "specialized college" : ""].filter(Boolean);
     return `<li class="cf-c"><div class="cf-h"><div><h3>${esc(c.name)}</h3><div class="where">${esc(c.city)}, ${c.st} · ${miles(c) != null ? `${away(c)} · ` : ""}${c.pub ? "public" : "private"}${c.cc ? " two-year" : ""}, ${SET[c.set]} · ${SIZE(c.size)}${tags.length ? " · " + tags.join(", ") : ""}</div>${note ? `<div class="cf-why">${note}</div>` : ""}</div>
-      <div class="cf-f"><b>${p.v == null ? "–" : near(p.v)}</b><span>${p.v == null ? "price not reported" : p.tuition ? "tuition a year" : p.extra ? "a year, estimated" : p.avg ? "a year, all incomes" : "a year"}</span></div>
-      <div class="cf-f"><b>${c.grad == null ? "–" : c.grad + "%"}</b><span>${c.grad == null ? "graduation rate not reported" : c.cc ? "earned a credential" + (c.few ? ", from a small group" : "") : "graduated, " + versus(c)}</span></div>
-      <div class="cf-f"><b>${q.pri === "small" ? c.ratio ?? "–" : q.pri === "pay" ? (c.earn ? "$" + Math.round(c.earn / 1000) + "k" : "–") : c.cc ? (c.moved == null ? "–" : c.moved + "%") : c.admit == null ? "–" : c.admit + "%"}</b><span>${q.pri === "small" ? "students per professor" : q.pri === "pay" ? "typical pay" : c.cc ? "moved on to another college" : c.admit == null ? "admission rate not reported" : c.open ? "admitted, open to all" : "admitted"}</span></div>
-      <div class="cf-f"><b>${c.aid[1] == null ? "–" : c.aid[1] + "%"}</b><span>${c.aid[1] == null ? "grants not reported" : "got grants"}</span></div>
+      ${labels(c).map(([l, v, x]) => `<div class="cf-f"><b>${v}</b><span class="lab">${l}${v === "–" ? " not reported" : ""}</span>${x ? `<span>${x}</span>` : ""}</div>`).join("")}
       <div class="cf-act"><button type="button" data-open="${c.id}" aria-expanded="${open === c.id}" aria-label="${open === c.id ? "Close" : "Details for"} ${esc(c.name)}">${open === c.id ? "Close" : "Details"}</button><button type="button" data-save="${c.id}" aria-pressed="${saved.includes(c.id)}" aria-label="Add ${esc(c.name)} to my list">${saved.includes(c.id) ? "On my list" : "Add to list"}</button></div></div>${open === c.id ? detail(c) : ""}</li>`;
   }
 
@@ -291,10 +280,10 @@ const DATA = {{data}};
   function lines(S, how) {
     return S.map((c) => {
       const p = price(c), t = `${c.name}, ${c.city}, ${c.st}`; if (how === "names") return t;
-      const cost = p.v == null ? "Price not reported" : `About ${near(p.v)} ${p.tuition ? "a year in tuition" : "a year" + (p.extra ? " (estimate)" : p.avg || q.inc === "0" ? " (average, all incomes)" : "")}`;
+      const cost = p.v == null ? "Tuition not reported" : `${near(p.v)} a year in tuition and fees${p.extra ? " (out of state)" : ""}`;
       if (how === "short") return `${t}: ${cost}`;
       const g = c.grad == null ? "Graduation rate not reported" : c.cc ? `${c.grad}% earned a credential, ${c.moved ?? "?"}% moved on to another college` : `${c.grad}% graduate in six years`;
-      return [t, [cost, g, c.admit == null ? "" : `${c.admit}% admitted`, c.aid[1] == null ? "" : `${c.aid[1]}% of freshmen get grants`].filter(Boolean).join(". ") + ".", c.web || ""].filter(Boolean).join("\n");
+      return [t, [cost, g, c.admit == null ? "" : `${c.admit}% admitted`, c.aid[0] == null ? "" : `${c.aid[0]}% of freshmen get financial aid`].filter(Boolean).join(". ") + ".", c.web || ""].filter(Boolean).join("\n");
     });
   }
   // The link holds only the home state and the colleges, never income or a name. It needs the published page.
@@ -310,11 +299,11 @@ const DATA = {{data}};
     const S = saved.map((id) => C.find((c) => c.id === id)), el = $("saved");
     $("tray").hidden = !S.length; $("trayn").textContent = `${S.length} ${S.length === 1 ? "college" : "colleges"} on my list`;
     if (!S.length) { el.innerHTML = ""; return; }
-    const R = [["Price for my family", (c) => { const p = price(c); return p.v == null ? "not reported" : near(p.v) + (p.tuition ? " (tuition only)" : p.extra ? " (estimate)" : ""); }], ["Tuition and fees alone", (c) => tuit(c) || "not reported"], ["Graduate", (c) => c.grad == null ? "not reported" : c.cc ? `${c.grad}% earned a credential, ${c.moved}% moved on (eight years)` : `${c.grad}% in six years, ${versus(c)}`], ["Graduate on time", (c) => c.ontime == null ? "not reported" : c.ontime + "%"], ["Come back for a second year", (c) => c.back == null ? "not reported" : c.back + "%"], ["Pell Grant students who graduate", (c) => c.gradp == null ? "not reported" : c.gradp + "%"], ["Freshmen who get grants", (c) => c.aid[1] == null ? "not reported" : c.aid[1] + "%"], ["Grants from the college itself", (c) => c.aid[2] == null ? "not reported" : c.aid[2] + "%" + (c.aid[2] && c.aid[3] ? `, averaging ${near(c.aid[3])}` : "")], ["Admitted", (c) => c.admit == null ? "not reported" : c.admit + "%"], ["Undergraduates", (c) => c.size.toLocaleString("en-US")], ["Students per professor", (c) => c.ratio ?? "not reported"], ["Pay ten years after starting", (c) => c.earn ? near(c.earn) : "not reported"], ["Federal debt at graduation", (c) => c.debt ? near(c.debt) : "not reported"]];
+    const R = [["Tuition and fees", (c) => tuit(c) || "not reported"], ["Full price with housing, food and books", (c) => c.cc ? "tuition only is shown" : c.sticker ? near(c.sticker + price(c).extra) : "not reported"], ["Graduate", (c) => c.grad == null ? "not reported" : c.cc ? `${c.grad}% earned a credential, ${c.moved}% moved on (eight years)` : `${c.grad}% in six years`], ["Graduate on time", (c) => c.ontime == null ? "not reported" : c.ontime + "%"], ["Come back for a second year", (c) => c.back == null ? "not reported" : c.back + "%"], ["Pell Grant students who graduate", (c) => c.gradp == null ? "not reported" : c.gradp + "%"], ["Got financial aid", (c) => c.aid[0] == null ? "not reported" : c.aid[0] + "%"], ["Grants from the college itself", (c) => c.aid[2] == null ? "not reported" : c.aid[2] + "%" + (c.aid[2] && c.aid[3] ? `, averaging ${near(c.aid[3])}` : "")], ["Admitted", (c) => c.admit == null ? "not reported" : c.admit + "%"], ["Undergraduates", (c) => c.size.toLocaleString("en-US")], ["Students per professor", (c) => c.ratio ?? "not reported"], ["Pay ten years after starting", (c) => c.earn ? near(c.earn) : "not reported"], ["Federal debt at graduation", (c) => c.debt ? near(c.debt) : "not reported"]];
     if (q.fld >= 0) R.splice(5, 0, [`Degrees in ${F[q.fld].toLowerCase()}`, (c) => c.f[q.fld] + "%"]);
     if (spot) R.unshift([`Miles from ${esc(spot[0])}`, (c) => `about ${Math.round(miles(c)).toLocaleString("en-US")}`]);
     const M = mail(S), hard = S.length > 1 && S.every((c) => c.admit != null && c.admit < 50), dear = q.bud !== "0" && q.kind === "4" && S.every((c) => (price(c).v ?? 1e9) > Number(q.bud));
-    el.innerHTML = `<h2>My list</h2>${hard ? "<p>Every college on your list turns away more than half of its applicants. Add one or two that are easier to get into.</p>" : ""}${dear ? "<p>Everything on your list costs more than you said you could pay.</p>" : ""}<div class="cf-cmp"><table><thead><tr><th></th>${S.map((c) => `<th scope="col">${esc(c.name)}<br><button type="button" data-save="${c.id}" style="margin-top:6px">Remove</button></th>`).join("")}</tr></thead><tbody>${R.map(([l, f]) => `<tr><th scope="row">${l}</th>${S.map((c) => `<td>${f(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><div class="cf-more cf-send" style="margin-top:16px"><a class="cf-btn" id="mail" href="${esc(M.u)}">Email my list</a><button type="button" id="copy">Copy my list</button><button type="button" id="print">Print my list</button></div><p class="cf-note" id="sent" role="status">Email opens a draft in your own email app, for you to address and send.${M.how === "full" ? "" : " Your list is long, so the draft is a shorter version. Copy has everything."} To keep your answers too, save a profile near the top of the page.</p>`;
+    el.innerHTML = `<h2>My list</h2>${hard ? "<p>Every college on your list turns away more than half of its applicants. Add one or two that are easier to get into.</p>" : ""}${dear ? "<p>Tuition at every college on your list is more than you said you could pay.</p>" : ""}<div class="cf-cmp"><table><thead><tr><th></th>${S.map((c) => `<th scope="col">${esc(c.name)}<br><button type="button" data-save="${c.id}" style="margin-top:6px">Remove</button></th>`).join("")}</tr></thead><tbody>${R.map(([l, f]) => `<tr><th scope="row">${l}</th>${S.map((c) => `<td>${f(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><div class="cf-more cf-send" style="margin-top:16px"><a class="cf-btn" id="mail" href="${esc(M.u)}">Email my list</a><button type="button" id="copy">Copy my list</button><button type="button" id="print">Print my list</button></div><p class="cf-note" id="sent" role="status">Email opens a draft in your own email app, for you to address and send.${M.how === "full" ? "" : " Your list is long, so the draft is a shorter version. Copy has everything."} To keep your answers too, save a profile near the top of the page.</p>`;
     $("copy").onclick = async () => { let ok = true; try { await navigator.clipboard.writeText(text(S, "full")); } catch { ok = false; } $("sent").textContent = ok ? "Copied. Paste it into a text, email or note." : "This browser wouldn't let me copy. Try email or print."; };
     $("print").onclick = () => window.print();
   }
@@ -326,8 +315,8 @@ const DATA = {{data}};
     $("n").textContent = fit.length.toLocaleString("en-US"); $("nt").textContent = `${q.kind === "2" ? "community " : ""}${fit.length === 1 ? "college fits." : "colleges fit."}`;
     const more = keys.filter(active).map((k) => [k, C.filter((c) => keys.every((j) => j === k || TEST[j](c))).length - fit.length]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
     $("loose").innerHTML = more.length ? `<p class="cf-note" style="margin:12px 0 0">See more by changing one thing:</p><ul class="cf-loose">${more.map(([k, n]) => `<li><button type="button" data-loose="${k}">${LOOSE[k]} (+${n.toLocaleString("en-US")})</button></li>`).join("")}</ul>` : "";
-    $("how").textContent = q.kind === "2" ? (q.pri === "finish" ? "Sorted by the share of students who earned a credential or moved on to another college. \"From a small group\" means fewer than 200 students were counted, so the rate can swing from year to year." : HOW[q.pri].replace(" for a family like yours", "")) + (q.fld !== "-1" ? " These award degrees or certificates in that field. If you plan to transfer, you can start with general courses at most community colleges, so also look at \"not sure what yet.\"" : "") : HOW[q.pri] + (q.fld === "-1" ? " Specialized colleges in other states, like art and nursing schools, show up once you pick a field." : "");
-    $("list").innerHTML = fit.length ? fit.slice(0, shown).map((c) => card(c)).join("") : `<li class="cf-empty">Nothing fits all of that. Try one of the changes above.</li>`;
+    $("how").textContent = q.kind === "2" ? (q.pri === "finish" ? "Sorted by the share of students who earned a credential or moved on to another college. \"Small group\" means fewer than 200 students were counted, so the rate can swing from year to year." : HOW[q.pri]) + (q.fld !== "-1" ? " These award degrees or certificates in that field. If you plan to transfer, you can start with general courses at most community colleges, so also look at \"not sure what yet.\"" : "") : HOW[q.pri] + (q.fld === "-1" ? " Specialized colleges in other states, like art and nursing schools, show up once you pick a field." : "");
+    $("list").innerHTML = fit.length ? heads(fit) + fit.slice(0, shown).map((c) => card(c)).join("") : `<li class="cf-empty">Nothing fits all of that. Try one of the changes above.</li>`;
     $("more").hidden = fit.length <= shown; map(fit); compare();
     // Close: every home-state college that missed, then others that miss by one thing (and by no more than $10,000 on price).
     const near1 = C.map((c) => [c, keys.filter((k) => !TEST[k](c))]).filter(([c, m]) => m.length && !m.includes("kind") && (home(c) || (m.length === 1 && m[0] !== "geo" && m[0] !== "fld" && (m[0] !== "bud" || (price(c).v != null && price(c).v - Number(q.bud) <= 10000)))));
@@ -336,7 +325,7 @@ const DATA = {{data}};
     const mine = near1.filter(([c]) => home(c)).length;
     $("closebox").hidden = !near1.length; $("ch").textContent = "Close, and worth a look";
     $("cn").textContent = `${near1.length.toLocaleString("en-US")} more ${near1.length === 1 ? "college misses" : "colleges miss"} something you asked for.${mine && mine < near1.length ? ` The ${mine === 1 ? "one" : mine} in ${ST[q.st]} ${mine === 1 ? "comes" : "come"} first.` : ""}`;
-    $("close").innerHTML = near1.slice(0, cshown).map(([c]) => card(c, cap(why(c).join("; ")))).join(""); $("cmore").hidden = near1.length <= cshown;
+    $("close").innerHTML = heads(near1.map((x) => x[0])) + near1.slice(0, cshown).map(([c]) => card(c, cap(why(c).join("; ")))).join(""); $("cmore").hidden = near1.length <= cshown;
     const L = q.kind === "4" ? DATA.left[q.st] || [] : []; $("leftbox").hidden = !L.length;
     $("leftn").textContent = `${L.length} more ${L.length === 1 ? "college" : "colleges"} in ${ST[q.st]} can award bachelor's degrees but ${L.length === 1 ? "isn't" : "aren't"} included. See which, and why.`;
     $("left").innerHTML = L.map(([n, city, y]) => `<li>${esc(n)}, ${esc(city)}: ${y}</li>`).join("");
@@ -390,7 +379,7 @@ const DATA = {{data}};
   const sent = /^#list=([A-Z]{2})\.([\d-]+)$/.exec(location.hash);
   if (sent && ST[sent[1]]) {
     for (const id of new Set(sent[2].split("-").map(Number))) if (C.some((c) => c.id === id)) saved.push(id);
-    if (saved.length) { $("st").value = sent[1]; $("inc").value = "0"; say = "Opened a list from a link. Prices are averages for all incomes until you choose yours."; }
+    if (saved.length) { $("st").value = sent[1]; say = "Opened a list from a link."; }
   }
   let wide = innerWidth; addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; run(); } }); // phones fire this on every scroll
   document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "{{font}}" }));
