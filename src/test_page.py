@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CASES = [
     dict(st="OH", inc="3", bud="20000", fld="-1", siz="0", geo="n", set="0", pri="finish", half=False),
     dict(st="TX", inc="1", bud="15000", fld="4", siz="3", geo="s", set="1", pri="cost", half=True),
+    dict(st="NC", inc="5", bud="20000", fld="-1", siz="0", geo="s", set="0", pri="finish", half=False),
     dict(st="VT", inc="5", bud="40000", fld="0", siz="1", geo="a", set="3", pri="small", half=False),
     dict(st="CA", inc="0", bud="0", fld="14", siz="0", geo="a", set="0", pri="pay", half=False),
     dict(st="HI", inc="2", bud="10000", fld="22", siz="1", geo="s", set="4", pri="in", half=True),
@@ -19,11 +20,12 @@ CASES = [
 ]
 JS = """<script>window.onerror=(m)=>document.title='ERR '+m;(async()=>{const out=[];for(const c of %s){
 for(const k in c)if(k!=='half')document.getElementById(k).value=c[k];document.getElementById('half').checked=c.half;
-document.getElementById('say').dispatchEvent(new Event('change'));const m=document.getElementById('more');while(!m.hidden)m.click();
+document.getElementById('say').dispatchEvent(new Event('change'));const m=document.getElementById('more');while(!m.hidden)m.click();const cm=document.getElementById('cmore');while(!cm.hidden&&!document.getElementById('closebox').hidden)cm.click();
+const close=[...document.querySelectorAll('#close [data-open]')].map(e=>+e.dataset.open);const L0=document.getElementById('close').innerText;
 const L=[...document.querySelectorAll('#list .cf-c')];const ids=L.map(e=>+(e.querySelector('[data-open]')||{dataset:{}}).dataset.open).filter(Boolean);
 const price=ids.map(i=>CF.price(CF.C.find(c=>c.id===i)).v);let bad=0;
 for(const i of ids.slice(0,60)){document.querySelector(`[data-open="${i}"]`).click();if(/NaN|undefined|null|Infinity/.test(document.getElementById('list').innerText))bad++;}
-out.push({n:document.getElementById('n').textContent,ids,price,bad});}
+out.push({close,cbad:/NaN|undefined|null|Infinity/.test(L0),home:CF.C.filter(x=>x.st===c.st).map(x=>x.id),n:document.getElementById('n').textContent,ids,price,bad});}
 document.body.innerHTML='<pre id=o>'+JSON.stringify(out)+'</pre>'})()</script></body>"""
 chrome = next(p for p in (r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe") if Path(p).exists())
 tmp = Path(tempfile.mkdtemp())
@@ -53,4 +55,6 @@ for c, g in zip(CASES, got):
     assert set(g["ids"]) == want, (c, len(g["ids"]), len(want), list(set(g["ids"]) ^ want)[:5])
     assert int(g["n"].replace(",", "")) == len(want) and g["bad"] == 0, (g["n"], g["bad"])
     assert all(p is None and pd.isna(net[i]) or abs(p - net[i]) <= 1 for i, p in zip(g["ids"], g["price"]))
+    assert set(g["home"]) <= set(g["ids"]) | set(g["close"]), "a home-state college is hidden"
+    assert not set(g["ids"]) & set(g["close"]) and not g["cbad"]
     print("ok", len(want), "colleges", c)

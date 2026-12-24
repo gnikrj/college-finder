@@ -25,14 +25,17 @@ FIELDS = {
 }
 
 # ---- which colleges ----
-four_year = (d.PREDDEG == 3) | ((d.HIGHDEG >= 3) & d.CCBASIC.between(15, 22))
-keep = four_year & d.CONTROL.isin([1, 2]) & (d.UGDS >= 200) & (d.DISTANCEONLY != 1) & (d.CURROPER == 1) & d.ST_FIPS.le(56) & (d.CCBASIC != 24)
+# Mostly bachelor's colleges, plus universities and health colleges that also award many shorter credentials.
+four_year = (d.PREDDEG == 3) | ((d.HIGHDEG >= 3) & (d.PREDDEG < 4) & (d.CCBASIC.between(15, 22) | (d.CCBASIC == 26)))
+keep = four_year & d.CONTROL.isin([1, 2]) & (d.UGDS >= 100) & (d.DISTANCEONLY != 1) & (d.CURROPER == 1) & d.ST_FIPS.le(56) & (d.CCBASIC != 24)
 c = d[keep].copy()
 
 # ---- graduation: six-year rate, first-time full-time students; pool two years when a class is under 30 ----
 c["grad"] = c.C150_4.where(c.D150_4 >= 30, c.C150_4_POOLED.where(c.D150_4_POOLED >= 30))
+c["cohort"] = c.D150_4.where(c.D150_4 >= 30, c.D150_4_POOLED)
 c["grad_pell"] = c.C150_4_PELL
-c = c[c.grad.notna()]
+price = c.NPT4_PUB.where(c.CONTROL == 1, c.NPT4_PRIV)
+c = c[c.grad.notna() | price.notna()]  # keep small colleges with no reliable rate; the page says "not reported"
 
 # ---- expected graduation rate from who enrolls, not what the college does ----
 X = pd.DataFrame({
@@ -41,21 +44,22 @@ X = pd.DataFrame({
     "sat": (c.SATVRMID + c.SATMTMID) / 100,
 })
 X["no_sat"] = X.sat.isna().astype(float)
-assert X.admit.notna().all()  # each college reports a rate or is open admission
 X["older"] = X.older.fillna(0)
-X = X.fillna(X.median())
-Z = ((X - X.mean()) / X.std()).to_numpy()
+admit = X.admit.copy()
+has = c.grad.notna().to_numpy()  # only colleges with a rate shape the benchmark
+X = X.fillna(X[has].median())
+Z = ((X - X[has].mean()) / X[has].std()).to_numpy()
 Z = np.column_stack([np.ones(len(Z)), Z, Z[:, 0] ** 2, Z[:, 7] ** 2])
 y = c.grad.to_numpy()
 # Out-of-fold predictions, so a college never helps set its own benchmark.
 fold = np.random.default_rng(7).integers(0, 10, len(y))
 pred = np.empty(len(y))
 for k in range(10):
-    beta, *_ = np.linalg.lstsq(Z[fold != k], y[fold != k], rcond=None)
+    beta, *_ = np.linalg.lstsq(Z[has & (fold != k)], y[has & (fold != k)], rcond=None)
     pred[fold == k] = Z[fold == k] @ beta
 c["expected"] = pred.clip(0, 1)
 c["vs"] = c.grad - c.expected
-r2 = 1 - ((y - pred) ** 2).sum() / ((y - y.mean()) ** 2).sum()
+r2 = 1 - ((y - pred)[has] ** 2).sum() / ((y - y[has].mean())[has] ** 2).sum()
 
 pub = c.CONTROL == 1
 net = lambda k: c[f"NPT4{k}_PUB"].where(pub, c[f"NPT4{k}_PRIV"])
@@ -72,8 +76,8 @@ def url(u):
 
 cols = {
     "id": num(c.UNITID), "name": c.INSTNM.tolist(), "city": c.CITY.tolist(), "st": c.STABBR.tolist(),
-    "pub": num(pub.astype(int)), "set": num(c.LOCALE // 10), "size": num(c.UGDS), "admit": pct(X.admit),
-    "open": num((c.OPENADMP == 1).astype(int)), "grad": pct(c.grad), "exp": pct(c.expected.where(c.MAIN == 1)), "gradp": pct(c.grad_pell),
+    "pub": num(pub.astype(int)), "set": num(c.LOCALE // 10), "size": num(c.UGDS), "admit": pct(admit),
+    "open": num((c.OPENADMP == 1).astype(int)), "grad": pct(c.grad), "exp": pct(c.expected.where((c.MAIN == 1) & has & (c.cohort >= 100))), "gradp": pct(c.grad_pell), "few": num((c.cohort.fillna(0) < 100).astype(int)),
     "pell": pct(c.PCTPELL), "ratio": num(c.STUFACR), "earn": num(c.MD_EARN_WNE_P10), "debt": num(c.GRAD_DEBT_MDN_SUPP),
     "lat": num(c.LATITUDE, 2), "lon": num(c.LONGITUDE, 2),
     "net": [list(t) for t in zip(*[num(net(k)) for k in ("", 1, 2, 3, 4, 5)])],
@@ -83,7 +87,7 @@ cols = {
     "web": [url(u) for u in c.INSTURL], "calc": [url(u) for u in c.NPCURL],
     "f": [list(t) for t in zip(*[pct(c[[f"PCIP{k:02d}" for k in ks]].sum(axis=1)) for ks in FIELDS.values()])],
 }
-fit = c[c.MAIN == 1]
+fit = c[(c.MAIN == 1) & (c.cohort >= 100)]
 stats = {"n": len(c), "r2": round(float(r2), 2), "miss": round(float(np.abs(fit.vs).mean() * 100)),
          "hbcu": round(float(fit.vs[fit.HBCU == 1].mean() * 100))}
 out = {"stats": stats, "fields": list(FIELDS), "cols": list(cols), "rows": [list(r) for r in zip(*cols.values())]}

@@ -9,10 +9,13 @@ Data: US Department of Education, [College Scorecard](https://collegescorecard.e
 
 Raw graduation rates mostly reward colleges for who they admit. So each college is also compared with the rate you'd
 expect from its students (family income, test scores, age, part-time share, admission rate, size, public or private).
-The estimate explains about 72% of the differences between colleges and is typically off by 7 points. The gap has
-almost no link to how selective a college is (correlation 0.03, against -0.51 for the raw rate). It's a rough guide, not
+The estimate explains about 70% of the differences between colleges and is typically off by 6 points. The gap has
+almost no link to how selective a college is (correlation 0.02, against -0.51 for the raw rate). It's a rough guide, not
 proof that the college is the cause. Branch campuses aren't compared, because students who finish at another campus can
 count as not finishing.
+
+Nothing is hidden quietly, either. Colleges that miss by one thing appear in a "close" list with the reason, and every
+home-state college in the data shows up on one list or the other. A test checks that.
 
 ## Build
 
