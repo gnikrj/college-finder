@@ -3,8 +3,9 @@
 Download first (24 MB, US Department of Education, updated Nov 2, 2026) and unzip into data/raw/:
 https://ed-public-download.scorecard.network/downloads/Most-Recent-Cohorts-Institution_11022026.zip
 
-Also the IPEDS Student Financial Aid file for 2022-23 (final release), unzipped as data/raw/sfa2223.csv:
-https://nces.ed.gov/ipeds/datacenter/data/SFA2223.zip
+Also grants and loans for 2022-23, final release (March 2026), from the IPEDS 2023-24 Access database (92 MB). Unzip it and
+run src/aid_from_access.ps1 on it, which writes data/raw/sfa2223_final.csv:
+https://nces.ed.gov/ipeds/tablefiles/zipfiles/IPEDS_2023-24_Final.zip
 """
 import json
 from pathlib import Path
@@ -16,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 d = pd.read_csv(ROOT / "data/raw/Most-Recent-Cohorts-Institution.csv", low_memory=False,
                 na_values=["PS", "NA", "NULL", "PrivacySuppressed"])
 
-aid = pd.read_csv(ROOT / "data/raw/sfa2223.csv", low_memory=False)
+aid = pd.read_csv(ROOT / "data/raw/sfa2223_final.csv", low_memory=False)
 aid.columns = [k.strip().upper() for k in aid.columns]
 aid = aid.set_index("UNITID")[["ANYAIDP", "AGRNT_P", "IGRNT_P", "IGRNT_A", "PGRNT_P", "LOAN_P"]].apply(pd.to_numeric, errors="coerce")
 d = d.merge(aid, how="left", left_on="UNITID", right_index=True, validate="one_to_one")  # first-time, full-time students
@@ -116,7 +117,8 @@ two_year = d.PREDDEG.isin([1, 2, 3]) & ~d.UNITID.isin(c.UNITID) & (
     | ((d.CONTROL == 2) & (d.ICLEVEL == 2) & (d.PREDDEG == 2) & d.CCBASIC.between(1, 14)))
 t = d[two_year & (d.UGDS >= 100) & (d.CURROPER == 1) & d.ST_FIPS.le(56) & (d.DISTANCEONLY != 1)].copy()
 none = [None] * len(t)
-two = table(t, cc=[1] * len(t), admit=none, grad=pct(t.OMAWDP8_ALL), moved=pct(t.OMENRAP_ALL), exp=none, gradp=none, few=[0] * len(t))
+started = t[[f"OMACHT8_{g}" for g in ("FTFT", "PTFT", "FTNFT", "PTNFT")]].sum(axis=1)  # students behind the eight-year rate
+two = table(t, cc=[1] * len(t), admit=none, grad=pct(t.OMAWDP8_ALL), moved=pct(t.OMENRAP_ALL), exp=none, gradp=none, few=num((started < 200).astype(int)))
 cols = {k: four[k] + two[k] for k in four}
 fit = c[(c.MAIN == 1) & (c.cohort >= 100)]
 stats = {"n": len(c) + len(t), "four": len(c), "two": len(t), "r2": round(float(r2), 2), "miss": round(float(np.abs(fit.vs).mean() * 100)),

@@ -66,11 +66,14 @@ print("ok every bachelor's college is shown or named; NC:", sum(ba.STABBR == "NC
 CIP = [[50],[26],[52],[9,10],[11],[43],[13],[14,15],[23],[3],[1],[54],[16],[27],[51],[38,39],[40],[42],[44],[45],[31],[4],[5],[24],[30],[46,47,48],[12]]
 NEXT = {"OH": "IN KY MI PA WV", "GA": "AL FL NC SC TN"}
 full = d
-sfa = pd.read_csv(ROOT / "data/raw/sfa2223.csv", low_memory=False, index_col=0)
+sfa = pd.read_csv(ROOT / "data/raw/sfa2223_final.csv", low_memory=False, index_col=0)
 sfa.columns = [k.strip() for k in sfa.columns]
 same = lambda a, b: (a is None and pd.isna(b)) or (a is not None and abs(a - float(b)) <= 0.51)
 num = lambda v: pd.to_numeric(v, errors="coerce")
 sfa = sfa[["ANYAIDP", "AGRNT_P", "IGRNT_P", "IGRNT_A", "PGRNT_P", "LOAN_P"]].apply(num).reindex(full.index)
+small = dict(zip(*[[r[J["cols"].index(k)] for r in J["rows"]] for k in ("id", "few")]))
+group = full[["OMACHT8_FTFT", "OMACHT8_PTFT", "OMACHT8_FTNFT", "OMACHT8_PTNFT"]].fillna(0).sum(axis=1)
+assert all(small[i] == int(group[i] < 200) for i in kind if kind[i] == 1), "small-group note"
 for i, a, back, ontime in res["aid"]:
     assert all(same(x, y) for x, y in zip(a, sfa.loc[i])), (i, a, list(sfa.loc[i]))
     r = full.loc[i]

@@ -18,12 +18,15 @@ Community colleges get their own yardstick: of everyone who started, part-time s
 a credential within eight years and the share who had moved to another college. Prices for them are resident tuition,
 because their reported average net prices vary too much to compare.
 
-Grant and loan shares come from the 2022-23 federal student financial aid survey (IPEDS) and cover first-time, full-time
+Grant and loan shares come from the final 2022-23 federal student financial aid survey (IPEDS) and cover first-time, full-time
 students.
 
 Pick a city to see straight-line miles, sort by closest, or look within 50, 150 or 300 miles, across state lines.
 
 A list can be emailed, copied or printed. Email opens a draft in the reader's own app; the page sends nothing.
+
+`src/test_page.py` checks the numbers against the raw files. `src/test_use.mjs` uses the page by keyboard and at phone
+widths. Community colleges with fewer than 200 students behind their rate are marked "from a small group."
 
 Nothing is hidden quietly, either. Bachelor's colleges that are left out are named by state, with the reason. Colleges that miss by one thing appear in a "close" list with the reason, and every
 home-state college in the data shows up on one list or the other. A test checks that.
